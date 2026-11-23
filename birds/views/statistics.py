@@ -1225,6 +1225,12 @@ class StatisticsView(QWidget):
         self._hist_log.toggled.connect(self._render_stat_plot)
         ll.addWidget(self._hist_log)
 
+        # Axis limits and the size of the text in the plot.
+        from .frame_group import FrameGroup
+        self._plots_frame = FrameGroup()
+        self._plots_frame.changed.connect(self._render_stat_plot)
+        ll.addWidget(self._plots_frame)
+
         ll.addStretch(1)
         wrap.addWidget(left)
 
@@ -1388,7 +1394,27 @@ class StatisticsView(QWidget):
                     fontsize=10, wrap=True)
             ax.axis("off")
         fig.tight_layout()
+        self._apply_plots_frame(fig, kind)
         canvas.draw()
+
+    def _apply_plots_frame(self, fig, kind: str) -> None:
+        """The limits and text size of the Plots tab.  A box, violin or
+        bar chart has categories across, so only its Y takes limits; a
+        pie has no axes.  The limits belong to the plot and variable."""
+        from ..coordinates import attach, frame_of, y_only
+        for ax in fig.axes:
+            frame = frame_of(ax)
+            if kind == "pie":
+                attach(ax, None)
+            elif frame is not None and kind in ("box", "violin", "bar"):
+                attach(ax, y_only(frame))
+        frame_grp = getattr(self, "_plots_frame", None)
+        if frame_grp is None:
+            return
+        frame_grp.set_context("|".join((
+            str(kind), self._plots_var_combo.currentText(),
+            self._plots_cat_combo.currentText())))
+        frame_grp.apply(fig)
 
     def _draw_stat_plot(self, ax, kind: str, df: pd.DataFrame, *,
                         label: Optional[str] = None, style=None,
@@ -2042,6 +2068,9 @@ class StatisticsView(QWidget):
                  and self.corr_group_combo.count() else None)
                 or getattr(self, "_pending_corr_subset", None)),
             "plots_split": self._split_mode(),
+            "plots_limits": (self._plots_frame.state()
+                             if getattr(self, "_plots_frame", None)
+                             is not None else None),
         }
         # Tectonic discriminators if the user has ticked some
         try:
@@ -2078,6 +2107,8 @@ class StatisticsView(QWidget):
                 widget.blockSignals(True)
                 widget.setChecked(bool(state[key]))
                 widget.blockSignals(False)
+        if getattr(self, "_plots_frame", None) is not None:
+            self._plots_frame.restore(state.get("plots_limits"))
         # The correlation subset names a group the combo lists only once
         # the view has refreshed: keep it until then.
         self._pending_corr_subset = state.get("correlation_subset")

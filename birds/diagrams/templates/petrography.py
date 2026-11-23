@@ -225,11 +225,14 @@ def _draw_qapf_frame(ax, axis_style) -> None:
             color="#333", linewidth=1.0, zorder=3)
     ax.plot([a[0], p[0]], [a[1], p[1]], color="#333", linewidth=1.0,
             zorder=3)
-    style = axis_style.label_kwargs()
+    from ...coordinates import attach, qapf
+    from ...plot_frame import APEX_GID
+    style = dict(axis_style.label_kwargs(), gid=APEX_GID)
     ax.text(q[0], q[1] + 0.04, "Q", ha="center", va="bottom", **style)
     ax.text(f[0], f[1] - 0.04, "F", ha="center", va="top", **style)
     ax.text(a[0] - 0.03, a[1], "A", ha="right", va="center", **style)
     ax.text(p[0] + 0.03, p[1], "P", ha="left", va="center", **style)
+    attach(ax, qapf())
 
 
 def _qapf_key(fields) -> Tuple[str, str]:

@@ -86,6 +86,8 @@ from .spatial_plots import (
     write_kriged_grids,
 )
 from .deferral import defer_while_hidden
+from .frame_group import FrameGroup
+from ..plot_frame import typed_bounds
 
 
 # Coordinate-format keys used internally and in the format dropdown.
@@ -656,6 +658,10 @@ class MapView(QWidget):
         # Clicks arrive in degrees, the same units the axes are drawn in.
         self.annotation_ctl = AnnotationController(
             self, sample_resolver=self._resolve_sample)
+        # Axis limits and the size of the text in the plot.
+        self.frame_grp = FrameGroup()
+        self.frame_grp.changed.connect(self.update_plot)
+        layout.addWidget(self.frame_grp)
         layout.addWidget(self.annotation_ctl.group)
 
         layout.addStretch(1)
@@ -897,6 +903,10 @@ class MapView(QWidget):
         fig = self.canvas.figure
         display = self._display()
         is_map = display in _MAP_DISPLAYS
+        # Typed limits belong to the axes: degrees on every map display,
+        # their own on the variogram and the cross-validation.
+        self.frame_grp.set_context("map" if is_map else display)
+        auto_map = None
         kept = self._kept_view()
         self._disconnect_view_callbacks()
         fig.clear()
@@ -932,6 +942,21 @@ class MapView(QWidget):
         if is_map:
             lon_min, lon_max, lat_min, lat_max, lat0 = (
                 kept if kept is not None else self._frame(samples))
+            auto_map = ((lon_min, lon_max), (lat_min, lat_max))
+            # The limits typed in the panel make the frame before
+            # anything is drawn: the kriged grid and the scale bar are
+            # built on it.
+            typed = self.frame_grp.settings()
+            if typed.has_limits:
+                lons, _p = typed_bounds((lon_min, lon_max), typed.x_min,
+                                   typed.x_max, False, "X")
+                lats, _p = typed_bounds((lat_min, lat_max), typed.y_min,
+                                   typed.y_max, False, "Y")
+                if lons is not None:
+                    lon_min, lon_max = lons
+                if lats is not None:
+                    lat_min, lat_max = lats
+                    lat0 = 0.5 * (lat_min + lat_max)
             ax.set_xlim(lon_min, lon_max)
             ax.set_ylim(lat_min, lat_max)
             # Equirectangular, with the frame's centre latitude as the
@@ -983,6 +1008,8 @@ class MapView(QWidget):
             # Replay user annotations; their coordinates are degrees,
             # like the axes.
             self.annotation_ctl.draw(ax)
+        self.frame_grp.apply(fig, axes=[ax], auto_limits=auto_map)
+        if is_map:
             from .brushing import draw_selection_overlay
             draw_selection_overlay(self)
         self.canvas.draw()
@@ -1737,6 +1764,7 @@ class MapView(QWidget):
             "north": ws.check_state(self.north_chk),
             "legend": ws.check_state(self.legend_chk),
             "annotations": self.annotation_ctl.serialize(),
+            "limits": self.frame_grp.state(),
             "frame": self._current_frame(),
             # Spatial analysis
             "display": self._display(),
@@ -1826,6 +1854,7 @@ class MapView(QWidget):
         if state.get("axes_crs") != AXES_CRS:
             annotations = migrate_annotations_to_lonlat(annotations)
         self.annotation_ctl.restore(annotations)
+        self.frame_grp.restore(state.get("limits"))
         frame = state.get("frame")
         try:
             self._last_map_limits = (tuple(float(v) for v in frame)

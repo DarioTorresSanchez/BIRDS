@@ -201,8 +201,8 @@ def _patch(cls, name: str, make: Callable) -> None:
 def _patch_setters() -> None:
     from PySide6.QtGui import QAction
     from PySide6.QtWidgets import (
-        QAbstractButton, QComboBox, QFileDialog, QGroupBox, QLabel,
-        QLineEdit, QMenu, QMenuBar, QMessageBox, QProgressDialog,
+        QAbstractButton, QColorDialog, QComboBox, QFileDialog, QGroupBox,
+        QLabel, QLineEdit, QMenu, QMenuBar, QMessageBox, QProgressDialog,
         QStatusBar, QTabWidget, QTableWidget, QTreeWidget, QWidget,
     )
     first = lambda original: _translating((0,), original)    # noqa: E731
@@ -230,6 +230,9 @@ def _patch_setters() -> None:
     for name in ("getSaveFileName", "getOpenFileName", "getExistingDirectory"):
         _patch(QFileDialog, name,
                lambda o: _translating((1,), o, static=True))
+    # The colour picker's title: getColor(initial, parent, title).
+    _patch(QColorDialog, "getColor",
+           lambda o: _translating((2,), o, static=True))
 
 
 # ---------------------------------------------------------------------------

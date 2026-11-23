@@ -58,6 +58,7 @@ from .widgets import (
     ReservoirGroup as _ReservoirGroup,
 )
 from .deferral import defer_while_hidden
+from .frame_group import FrameGroup
 
 
 # ---------------------------------------------------------------------------
@@ -148,6 +149,9 @@ class _IndividualControls(QWidget):
         # own scrollbar for browsing.
         self.reservoirs_grp.tree.setMaximumHeight(220)
         layout.addWidget(self.reservoirs_grp)
+        # Axis limits and the size of the text in the plot.
+        self.frame_grp = FrameGroup()
+        layout.addWidget(self.frame_grp)
         # Annotation toolkit (lines / arrows / text / sample-IDs)
         self.annotations_grp = _AnnotationGroup()
         layout.addWidget(self.annotations_grp)
@@ -280,6 +284,9 @@ class _PairedControls(QWidget):
         self.reservoirs_grp = _ReservoirGroup()
         self.reservoirs_grp.tree.setMaximumHeight(220)
         layout.addWidget(self.reservoirs_grp)
+        # Axis limits, each panel its own, and the in-plot text size.
+        self.frame_grp = FrameGroup()
+        layout.addWidget(self.frame_grp)
         # Annotation toolkit; each annotation belongs to the panel it
         # was placed on and is redrawn there.
         self.annotations_grp = _AnnotationGroup()
@@ -427,6 +434,9 @@ class BivariateView(QWidget):
             ag.mode_requested.connect(self._on_ann_mode_requested)
             ag.clear_requested.connect(self._on_ann_clear)
             ag.delete_index.connect(self._on_ann_delete)
+            ag.coordinates_requested.connect(self._on_ann_coordinates)
+        for ctrl in (self._individual, self._paired):
+            ctrl.frame_grp.changed.connect(self.update_plot)
         self.canvas.mpl_connect("button_press_event", self._on_canvas_click)
 
         self.set_mode("individual")
@@ -745,6 +755,36 @@ class BivariateView(QWidget):
         text, ok = QInputDialog.getText(self, title, prompt)
         return text.strip(), ok
 
+    def _on_ann_coordinates(self) -> None:
+        """*Line by coordinates…*: in Individual on its axes; in Paired
+        on the panel picked in the dialog."""
+        from ..coordinates import frame_of
+        from ..dialogs.line_dialog import LineDialog
+        fig = self.canvas.figure
+        if self._mode == "individual":
+            facet = self._individual.grouping_grp.facet_chk.isChecked()
+            frame = frame_of(fig.axes[0]) if fig.axes and not facet else None
+            targets = [("", frame)] if frame is not None else []
+            panels = [None]
+        else:
+            targets, panels = [], []
+            for ax, (x_col, y_col) in self._paired_axes.items():
+                frame = frame_of(ax)
+                if frame is not None:
+                    targets.append((f"{y_col} vs {x_col}", frame))
+                    panels.append((x_col, y_col))
+        if not targets:
+            from PySide6.QtWidgets import QMessageBox
+            QMessageBox.information(
+                self, "Line by coordinates",
+                "Draw the diagram first, on a single plot: annotations are "
+                "not drawn on a plot split by group.")
+            return
+        dialog = LineDialog(targets, self)
+        if dialog.exec() == LineDialog.DialogCode.Accepted:
+            self._add_annotation(dialog.annotation(),
+                                 panels[dialog.panel_index()])
+
     def _add_annotation(self, ann_obj, panel: tuple | None = None) -> None:
         if panel is None:
             self._annotations.append(ann_obj)
@@ -983,12 +1023,15 @@ class BivariateView(QWidget):
                 _ann.draw_all(ax, self._annotations)
 
         fig.tight_layout()
+        # Limits belong to the pair of variables plotted.
+        ctrl.frame_grp.set_context(f"{x_col}|{y_col}")
+        result = ctrl.frame_grp.apply(fig)
         from .brushing import draw_selection_overlay
         draw_selection_overlay(self)
-        self._update_count_label()
+        self._update_count_label(result.frames)
         self.canvas.draw()
 
-    def _update_count_label(self) -> None:
+    def _update_count_label(self, frames=None) -> None:
         """Tally samples for the Individual panel (Paired has one tally
         per sub-plot, which would be noise rather than signal)."""
         from .sample_counts import count_samples, CountReport
@@ -1002,8 +1045,10 @@ class BivariateView(QWidget):
             self.count_label.show_report(count_samples(
                 self.data.df, self.data.df, None, None, self.plot_style))
             return
+        frame = (frames or {}).get("")
         self.count_label.show_report(count_samples(
-            self.data.df, df, xs, ys, self.plot_style))
+            self.data.df, df, xs, ys, self.plot_style,
+            *(frame if frame is not None else ())))
 
     @staticmethod
     def _apply_scales(ax, ctrl) -> None:
@@ -1238,6 +1283,7 @@ class BivariateView(QWidget):
                 fig.subplots_adjust(top=0.9)
 
         fig.tight_layout()
+        self._apply_paired_frame()
         from .brushing import draw_selection_overlay
         draw_selection_overlay(self)
         self.canvas.draw()
@@ -1283,9 +1329,18 @@ class BivariateView(QWidget):
                            bbox_to_anchor=(0.5, 1.0))
                 fig.subplots_adjust(top=0.9)
         fig.tight_layout()
+        self._apply_paired_frame()
         from .brushing import draw_selection_overlay
         draw_selection_overlay(self)
         self.canvas.draw()
+
+    def _apply_paired_frame(self) -> None:
+        """Each X-Y pair its own limits, kept with the pair as the grid
+        is rearranged."""
+        panels = [(f"{y_col}|{x_col}", f"{y_col} vs {x_col}", ax)
+                  for ax, (x_col, y_col) in self._paired_axes.items()]
+        self._paired.frame_grp.apply(self.canvas.figure,
+                                     panels=panels or None)
 
     # ------------------------------------------------------- reservoirs
     @staticmethod
@@ -1350,6 +1405,7 @@ class BivariateView(QWidget):
                 "x": ind.x_combo.currentText(),
                 "y": ind.y_combo.currentText(),
                 "axis": ws.axis_group_state(ind.axis_grp),
+                "limits": ind.frame_grp.state(),
                 "legend": ws.legend_group_state(ind.legend_grp),
                 "grouping": ws.grouping_group_state(ind.grouping_grp),
                 "regression": ws.regression_group_state(ind.regression_grp),
@@ -1363,6 +1419,7 @@ class BivariateView(QWidget):
                 "y_list": ws.list_selection(paired.y_list),
                 "grid_layout": paired.grid_layout_combo.currentData(),
                 "axis": ws.axis_group_state(paired.axis_grp),
+                "limits": paired.frame_grp.state(),
                 "legend": ws.legend_group_state(paired.legend_grp),
                 "grouping": ws.grouping_group_state(paired.grouping_grp),
                 "regression": ws.regression_group_state(paired.regression_grp),
@@ -1393,6 +1450,7 @@ class BivariateView(QWidget):
             ws.restore_combo(ind.x_combo, {"text": ind_s.get("x", "")})
             ws.restore_combo(ind.y_combo, {"text": ind_s.get("y", "")})
             ws.restore_axis_group(ind.axis_grp, ind_s.get("axis"))
+            ind.frame_grp.restore(ind_s.get("limits"))
             ws.restore_legend_group(ind.legend_grp, ind_s.get("legend"))
             ws.restore_grouping_group(ind.grouping_grp, ind_s.get("grouping"))
             ws.restore_regression_group(ind.regression_grp,
@@ -1423,6 +1481,7 @@ class BivariateView(QWidget):
                 if idx >= 0:
                     paired.grid_layout_combo.setCurrentIndex(idx)
             ws.restore_axis_group(paired.axis_grp, paired_s.get("axis"))
+            paired.frame_grp.restore(paired_s.get("limits"))
             ws.restore_legend_group(paired.legend_grp, paired_s.get("legend"))
             ws.restore_grouping_group(paired.grouping_grp,
                                       paired_s.get("grouping"))

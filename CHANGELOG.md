@@ -19,6 +19,26 @@ including what is still unverified.
 
 ### Added
 
+- **Axis limits and in-plot text size in every plot** (requested by
+  Darío). An "Axis limits and text in the plot" box in Classification,
+  Bivariate, Spider, Tectonic, Isotopes, Petrography, Map, Norm and the
+  Statistics plots sets X and Y limits — an empty field keeps the
+  diagram's own, shown in grey — and the size of the text drawn inside
+  the frame: field and line names, notes, the user's annotations, in
+  proportion to one another. Limits belong to the diagram they were
+  typed on (to the pair of variables in Bivariate); Frost, the Verma
+  sets and Bivariate Paired give each panel its own. Samples the new
+  frame leaves out are flagged at its edge and counted off the frame,
+  and field names outside it are not drawn. A triangle takes no limits;
+  a spider diagram takes them on Y; on the map they are longitude and
+  latitude and the kriging and scale bar are built on them. Saved with
+  the session.
+- **Annotation lines at exact coordinates** (requested by Darío).
+  Annotations → Line by coordinates… draws a line or arrow between two
+  typed points, with its colour, width, style and an optional arrow
+  label, in the diagram's own coordinates: X-Y; an apex's proportions
+  on a triangle; Q, A, P, F on the QAPF; an element and a value on a
+  spider diagram. In Paired, on the panel picked.
 - **The interface in Spanish** (requested by Darío, for users across
   Latin America). Data → Language / Idioma → Español puts the menus,
   buttons, labels, tips, dialogs, messages and the sample counter in

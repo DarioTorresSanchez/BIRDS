@@ -33,6 +33,7 @@ from .annotation_controller import AnnotationController, nearest_sample
 from .plot_canvas import PlotCanvas
 from .widgets import AdjustedMajorsBox
 from .deferral import defer_while_hidden
+from .frame_group import FrameGroup, panels_of
 
 
 _FONT_CHOICES = ["DejaVu Sans", "Arial", "Helvetica", "Times New Roman",
@@ -244,6 +245,11 @@ class ClassificationView(QWidget):
         self.rock_type_filter_chk.toggled.connect(self.update_plot)
         layout.addWidget(rock_box)
 
+        # Axis limits and the size of the text in the plot.
+        self.frame_grp = FrameGroup()
+        self.frame_grp.changed.connect(self.update_plot)
+        layout.addWidget(self.frame_grp)
+
         # Annotation toolkit — applies to single-axis diagrams (TAS,
         # K2O-SiO2, AFM, Jensen, Frost, Hanski, …).  For ternary
         # classifications (Barker, Haplogranite) the click coordinates
@@ -284,8 +290,9 @@ class ClassificationView(QWidget):
     def update_plot(self) -> None:
         if defer_while_hidden(self):
             return      # drawn when its page is shown
-        # Annotations belong to the diagram they were drawn on.
+        # Annotations and limits belong to the diagram they were set on.
         self.annotation_ctl.set_context(self._diagram_key)
+        self.frame_grp.set_context(self._diagram_key)
         self.majors_box.sync(self.data)
         # Every path that leaves the canvas without points must also drop
         # the tally, otherwise it keeps advertising the previous render.
@@ -314,19 +321,23 @@ class ClassificationView(QWidget):
                     color="#b13a3a", fontsize=10, wrap=True)
             ax.axis("off")
         # Replay user annotations on the primary axis.
-        if self.canvas.figure.axes:
-            self.annotation_ctl.draw(self.canvas.figure.axes[0])
+        fig = self.canvas.figure
+        if fig.axes:
+            self.annotation_ctl.draw(fig.axes[0])
+        result = self.frame_grp.apply(fig, panels=panels_of(fig))
         from .brushing import draw_selection_overlay
         draw_selection_overlay(self)
-        self._update_count_label(diagram, df)
+        self._update_count_label(diagram, df, result.frames)
         self.canvas.draw()
 
-    def _update_count_label(self, diagram, filtered_df) -> None:
+    def _update_count_label(self, diagram, filtered_df, frames=None) -> None:
         """Tally how many samples actually reached the canvas.  Handles
-        the multi-panel templates (Frost's 2×2 grid) transparently."""
+        the multi-panel templates (Frost's 2×2 grid) transparently;
+        *frames* are the limits the user set, by panel."""
         from .sample_counts import count_for_diagram
         self.count_label.show_report(count_for_diagram(
-            diagram, self.data.df, filtered_df, self.plot_style))
+            diagram, self.data.df, filtered_df, self.plot_style,
+            frames=frames))
 
     def _selection_points(self, names):
         """Plotted coordinates of the given sample names, for the
@@ -495,6 +506,7 @@ class ClassificationView(QWidget):
             "facet": ws.check_state(self.facet_chk),
             "rock_filter": ws.check_state(self.rock_type_filter_chk),
             "annotations": self.annotation_ctl.serialize(),
+            "limits": self.frame_grp.state(),
         }
 
     def restore(self, state: dict) -> None:
@@ -523,3 +535,4 @@ class ClassificationView(QWidget):
         ws.restore_check(self.rock_type_filter_chk, state.get("rock_filter"))
         self.annotation_ctl.restore(state.get("annotations"),
                                     legacy_context=state.get("diagram_key", ""))
+        self.frame_grp.restore(state.get("limits"))

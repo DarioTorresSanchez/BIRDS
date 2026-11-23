@@ -1613,4 +1613,100 @@ CATALOGUE = {
     "basic": "básicas",
     "ultrabasic": "ultrabásicas",
     "intermediate": "intermedias",
+    # Axis limits and the text in the plot
+    "Axis limits and text in the plot":
+        "Límites de los ejes y texto del gráfico",
+    "Text in the plot:": "Texto en el gráfico:",
+    "Auto ({size} pt)": "Auto ({size} pt)",
+    "Size of the text drawn inside the diagram -- field and line names, "
+    "notes, your annotations.  It is the size of the commonest of them "
+    "(on a classification diagram, the field names); the others keep "
+    "their proportion to it.  The axis titles, ticks and legend have "
+    "their own font sizes.  Auto: as the diagram draws it.":
+        "Tamaño del texto dibujado dentro del diagrama: nombres de campos "
+        "y de líneas, notas, tus anotaciones. Es el tamaño del más "
+        "frecuente de ellos (en un diagrama de clasificación, los nombres "
+        "de los campos); los demás guardan su proporción. Los títulos de "
+        "los ejes, las marcas y la leyenda tienen su propio tamaño. Auto: "
+        "como lo dibuja el diagrama.",
+    "Each panel of this diagram has its own axes, and its own limits.":
+        "Cada panel de este diagrama tiene sus propios ejes y sus propios "
+        "límites.",
+    "Panel:": "Panel:",
+    "Panel {n}": "Panel {n}",
+    "X from:": "X de:",
+    "Y from:": "Y de:",
+    "to": "a",
+    "Reset limits": "Restablecer límites",
+    "Back to the diagram's own limits.":
+        "Vuelve a los límites propios del diagrama.",
+    "Empty: the diagram's own limit (shown in grey).":
+        "Vacío: el límite propio del diagrama (en gris).",
+    "This diagram has no X-Y axes to limit: a triangle is drawn whole.":
+        "Este diagrama no tiene ejes X-Y que limitar: un triángulo se "
+        "dibuja completo.",
+    "The X axis of this diagram is a list of names; choose them above.":
+        "El eje X de este diagrama es una lista de nombres; elígelos "
+        "arriba.",
+    "X is logarithmic: its limits must be above 0.":
+        "X es logarítmico: sus límites deben ser mayores que 0.",
+    "Y is logarithmic: its limits must be above 0.":
+        "Y es logarítmico: sus límites deben ser mayores que 0.",
+    "X: the minimum must be below the maximum.":
+        "X: el mínimo debe ser menor que el máximo.",
+    "Y: the minimum must be below the maximum.":
+        "Y: el mínimo debe ser menor que el máximo.",
+    # Line by coordinates
+    "Line by coordinates…": "Línea por coordenadas…",
+    "Line by coordinates": "Línea por coordenadas",
+    "Draw a line or an arrow between two points you type, in the "
+    "diagram's own coordinates (on a triangle, the proportions of its "
+    "apices).":
+        "Dibuja una línea o una flecha entre dos puntos que escribes, en "
+        "las coordenadas del propio diagrama (en un triángulo, las "
+        "proporciones de sus vértices).",
+    "This plot has no coordinates to type a line in.":
+        "Este gráfico no tiene coordenadas en las que escribir una línea.",
+    "Draw the diagram first, on a single plot: annotations are not drawn "
+    "on a plot split by group.":
+        "Dibuja primero el diagrama, en un solo gráfico: las anotaciones "
+        "no se dibujan en un gráfico dividido por grupos.",
+    "Draw:": "Dibujar:",
+    "Coordinates": "Coordenadas",
+    "Look": "Aspecto",
+    "Colour:": "Color:",
+    "Arrow label:": "Etiqueta de la flecha:",
+    "optional, at the tail": "opcional, en la cola",
+    "Start": "Inicio",
+    "End": "Fin",
+    "Solid": "Continua",
+    "Dashed": "Discontinua",
+    "Dotted": "Punteada",
+    "Dash-dot": "Raya-punto",
+    "Proportions of the three apices, normalised: 20 / 30 / 50 and "
+    "0.2 / 0.3 / 0.5 are the same point.":
+        "Proporciones de los tres vértices, normalizadas: 20 / 30 / 50 y "
+        "0.2 / 0.3 / 0.5 son el mismo punto.",
+    "Modal proportions, normalised; one of Q and F must be 0.":
+        "Proporciones modales, normalizadas; Q o F debe ser 0.",
+    "Pick the element; the value is on the diagram's Y axis.":
+        "Elige el elemento; el valor va en el eje Y del diagrama.",
+    "{name}: type a number.": "{name}: escribe un número.",
+    "The two ends are the same point.":
+        "Los dos extremos son el mismo punto.",
+    "One value is needed for each coordinate.":
+        "Hace falta un valor para cada coordenada.",
+    "Every coordinate must be a number.":
+        "Cada coordenada debe ser un número.",
+    "Proportions cannot be negative.":
+        "Las proporciones no pueden ser negativas.",
+    "The three proportions add up to nothing.":
+        "Las tres proporciones suman cero.",
+    "The four proportions add up to nothing.":
+        "Las cuatro proporciones suman cero.",
+    "A rock cannot carry both quartz and a feldspathoid: one of Q and F "
+    "must be 0.":
+        "Una roca no puede tener a la vez cuarzo y un feldespatoide: Q o "
+        "F debe ser 0.",
+    "Choose colour": "Elegir color",
 }

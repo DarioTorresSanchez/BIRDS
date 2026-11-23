@@ -1,0 +1,262 @@
+"""Axis limits and in-plot text size, as the user sets them.
+
+Requested by Darío: every diagram's X and Y limits, and the size of the
+text a diagram carries -- field names, boundary names, notes, the
+user's own annotations -- set from the diagram's panel.  Each view
+draws its diagram as it always has; :func:`apply` then changes the
+finished figure, so the same few lines serve the templates, the
+spider and isotope diagrams, the map and the statistics plots alike.
+
+* **Limits** go on every axes whose coordinates admit them
+  (:mod:`birds.coordinates`): X and Y on a plain diagram, Y alone on a
+  spider diagram, none on a triangle.  A bound left empty keeps the
+  diagram's own.  A sample the new frame leaves out is flagged at the
+  edge, as the published frames flag theirs.
+* **Text size** is the size of the commonest text in the plot -- on a
+  classification diagram, the field names; every other text in the plot
+  keeps its proportion to it, so a heading drawn larger stays larger.
+  The axis titles, ticks and legend have their own controls and are
+  left alone, and so are a triangle's apex names, which follow the axis
+  font.
+"""
+
+from __future__ import annotations
+
+import math
+from collections import Counter
+from dataclasses import dataclass
+from typing import List, Optional, Tuple
+
+from .coordinates import frame_of
+
+#: The ``gid`` of an annotation's text, and of a triangle's apex names.
+ANNOTATION_GID = "birds-annotation"
+APEX_GID = "birds-apex"
+OFFFRAME_LABEL = "_offframe"
+
+
+@dataclass
+class FrameSettings:
+    """What the user set.  ``text_size`` 0 and a bound ``None`` leave the
+    diagram as it draws itself."""
+    text_size: float = 0.0
+    x_min: Optional[float] = None
+    x_max: Optional[float] = None
+    y_min: Optional[float] = None
+    y_max: Optional[float] = None
+
+    @property
+    def has_limits(self) -> bool:
+        return any(v is not None for v in (self.x_min, self.x_max,
+                                           self.y_min, self.y_max))
+
+    @property
+    def is_default(self) -> bool:
+        return not self.text_size and not self.has_limits
+
+
+@dataclass
+class FrameResult:
+    """What :func:`apply` found and did, for the panel to show."""
+    #: The diagram's own limits on its first limitable axes, before any
+    #: bound was applied: ``((x0, x1), (y0, y1))``, or None.
+    auto_limits: Optional[Tuple[Tuple[float, float],
+                                Tuple[float, float]]] = None
+    #: Whether X and Y take limits on this diagram.
+    x_limits: bool = False
+    y_limits: bool = False
+    #: The size of the commonest text in the plot, as the diagram drew it.
+    auto_text_size: Optional[float] = None
+    #: Why a bound was not applied, in English (translated for display).
+    problems: Tuple[str, ...] = ()
+    #: The frame of the first limitable axes once limits were applied,
+    #: for the sample tally; None when no bound is set.
+    frame: Optional[Tuple[Tuple[float, float], Tuple[float, float]]] = None
+    #: The frame of each panel the user limited, by the panel's key
+    #: (``""`` for a figure whose panels share the limits).
+    frames: Optional[dict] = None
+
+
+# ---------------------------------------------------------------------------
+# Text
+# ---------------------------------------------------------------------------
+
+def plot_texts(figure, *, annotations: bool = True) -> List:
+    """The texts drawn inside the figure's axes -- not axis titles,
+    ticks or legends, and not a triangle's apex names."""
+    found = []
+    for ax in figure.axes:
+        for text in ax.texts:
+            gid = text.get_gid()
+            if gid == APEX_GID:
+                continue
+            if gid == ANNOTATION_GID and not annotations:
+                continue
+            if not str(text.get_text()).strip():
+                continue
+            found.append(text)
+    return found
+
+
+def reference_size(figure) -> Optional[float]:
+    """The size of the commonest text the diagram itself draws (the
+    user's annotations when it draws none); the smaller on a tie."""
+    texts = (plot_texts(figure, annotations=False)
+             or plot_texts(figure, annotations=True))
+    if not texts:
+        return None
+    counts = Counter(round(float(t.get_fontsize()), 2) for t in texts)
+    best = max(counts.values())
+    return min(size for size, n in counts.items() if n == best)
+
+
+def scale_texts(figure, size: float) -> Optional[float]:
+    """Put the commonest text at *size* pt and every other in proportion.
+    Returns the size the diagram drew it at."""
+    reference = reference_size(figure)
+    if reference is None or not size or reference <= 0:
+        return reference
+    factor = float(size) / reference
+    for text in plot_texts(figure):
+        text.set_fontsize(float(text.get_fontsize()) * factor)
+    return reference
+
+
+# ---------------------------------------------------------------------------
+# Limits
+# ---------------------------------------------------------------------------
+
+def limit_axes(figure, axes=None) -> list:
+    """``[(ax, frame)]`` for the axes whose coordinates take limits on
+    at least one side -- every one of *axes*, or of the figure."""
+    out = []
+    for ax in (figure.axes if axes is None else axes):
+        frame = frame_of(ax)
+        if frame is not None and (frame.x_limits or frame.y_limits):
+            out.append((ax, frame))
+    return out
+
+
+def typed_bounds(current, low, high, log: bool, axis: str):
+    """New limits from *current* with the user's *low*/*high*, keeping a
+    reversed axis reversed.  ``(limits, problem)``."""
+    a, b = current
+    lo, hi = sorted((a, b))
+    new_lo = lo if low is None else float(low)
+    new_hi = hi if high is None else float(high)
+    if log and ((low is not None and low <= 0)
+                or (high is not None and high <= 0)):
+        return None, f"{axis} is logarithmic: its limits must be above 0."
+    if not (math.isfinite(new_lo) and math.isfinite(new_hi)):
+        return None, None
+    if new_lo >= new_hi:
+        return None, f"{axis}: the minimum must be below the maximum."
+    return ((new_hi, new_lo) if a > b else (new_lo, new_hi)), None
+
+
+def apply_limits(ax, frame, settings: FrameSettings) -> List[str]:
+    """Set the user's bounds on *ax*; the problems found."""
+    problems = []
+    if frame.x_limits and (settings.x_min is not None
+                           or settings.x_max is not None):
+        limits, problem = typed_bounds(ax.get_xlim(), settings.x_min,
+                                  settings.x_max,
+                                  ax.get_xscale() == "log", "X")
+        if limits is not None:
+            ax.set_xlim(*limits)
+            ax.set_autoscalex_on(False)
+        if problem:
+            problems.append(problem)
+    if frame.y_limits and (settings.y_min is not None
+                           or settings.y_max is not None):
+        limits, problem = typed_bounds(ax.get_ylim(), settings.y_min,
+                                  settings.y_max,
+                                  ax.get_yscale() == "log", "Y")
+        if limits is not None:
+            ax.set_ylim(*limits)
+            ax.set_autoscaley_on(False)
+        if problem:
+            problems.append(problem)
+    return problems
+
+
+def fit_texts(ax) -> None:
+    """Keep the diagram's names inside the new frame.  Matplotlib does
+    not clip text, so a field name the narrower limits leave outside --
+    Phonolite on a TAS cut at 66 % SiO₂ -- would be drawn beyond the
+    axes, over the tick labels or the legend.  A name placed outside the
+    frame is hidden; one inside is clipped at its edge.  Annotations
+    keep their own rule (their arrow head must be inside)."""
+    from matplotlib.text import Annotation
+    x0, x1 = sorted(ax.get_xlim())
+    y0, y1 = sorted(ax.get_ylim())
+    for text in ax.texts:
+        if isinstance(text, Annotation) or text.get_gid() in (
+                APEX_GID, ANNOTATION_GID):
+            continue
+        if text.get_transform() is not ax.transData:
+            continue                    # placed on the axes, not the data
+        try:
+            x, y = (float(v) for v in text.get_position())
+        except (TypeError, ValueError):
+            continue
+        if x0 <= x <= x1 and y0 <= y <= y1:
+            text.set_clip_on(True)
+        else:
+            text.set_visible(False)
+
+
+def remark_offframe(ax) -> None:
+    """Flag again, at the new edges, the samples outside the frame."""
+    for line in list(ax.lines):
+        if line.get_label() == OFFFRAME_LABEL:
+            line.remove()
+    from .diagrams.templates.base import Diagram
+    Diagram._mark_offframe(ax)
+
+
+# ---------------------------------------------------------------------------
+# Together
+# ---------------------------------------------------------------------------
+
+def apply(figure, settings: Optional[FrameSettings], axes=None, *,
+          limits: bool = True, text: bool = True,
+          relayout: bool = True) -> FrameResult:
+    """Apply *settings* to the drawn *figure* -- the limits to *axes*,
+    by default every axes that takes them; the text size to the whole
+    figure -- and lay it out again.  *limits*, *text* and *relayout*
+    switch a part off, for a figure whose panels have limits each."""
+    settings = settings or FrameSettings()
+    targets = limit_axes(figure, axes)
+    result = FrameResult(auto_text_size=reference_size(figure))
+    if targets:
+        first, frame = targets[0]
+        result.auto_limits = (tuple(first.get_xlim()),
+                              tuple(first.get_ylim()))
+        result.x_limits, result.y_limits = frame.x_limits, frame.y_limits
+    problems: List[str] = []
+    if limits and settings.has_limits:
+        for ax, frame in targets:
+            for problem in apply_limits(ax, frame, settings):
+                if problem not in problems:
+                    problems.append(problem)
+            remark_offframe(ax)
+            fit_texts(ax)
+        if targets:
+            first = targets[0][0]
+            result.frame = (tuple(sorted(first.get_xlim())),
+                            tuple(sorted(first.get_ylim())))
+    if text and settings.text_size:
+        scale_texts(figure, settings.text_size)
+    result.problems = tuple(problems)
+    if relayout and not settings.is_default:
+        redo_layout(figure)
+    return result
+
+
+def redo_layout(figure) -> None:
+    """Lay *figure* out again as its diagram last did -- new limits can
+    bring wider tick labels -- when the diagram used ``tight_layout``."""
+    redo = getattr(figure, "redo_layout", None)
+    if callable(redo):
+        redo()

@@ -416,16 +416,20 @@ def draw_ternary_frame(ax, apex_labels: tuple[str, str, str],
             ax.plot([x1.iloc[0], x2.iloc[0]], [y1.iloc[0], y2.iloc[0]],
                     color="#dcdcdc", linewidth=0.5, zorder=0)
 
+    # The apex names follow the axis font, not the in-plot text size.
+    from ...plot_frame import APEX_GID
     ax.text(A[0], A[1] + 0.04, apex_labels[0], ha="center", va="bottom",
-            **axis_style.label_kwargs())
+            gid=APEX_GID, **axis_style.label_kwargs())
     ax.text(B[0] - 0.03, B[1] - 0.03, apex_labels[1], ha="right", va="top",
-            **axis_style.label_kwargs())
+            gid=APEX_GID, **axis_style.label_kwargs())
     ax.text(C[0] + 0.03, C[1] - 0.03, apex_labels[2], ha="left", va="top",
-            **axis_style.label_kwargs())
+            gid=APEX_GID, **axis_style.label_kwargs())
     ax.set_xlim(-0.1, 1.1)
     ax.set_ylim(-0.1, 1.0)
     ax.set_aspect("equal")
     ax.axis("off")
+    from ...coordinates import attach, ternary
+    attach(ax, ternary(apex_labels))
 
 
 # ---------------------------------------------------------------------------

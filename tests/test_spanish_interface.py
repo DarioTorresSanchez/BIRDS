@@ -214,11 +214,16 @@ def test_no_text_of_the_dialogs_is_left_in_english(window, full_df):
     from birds.dialogs.preprocess_dialog import PreprocessDialog
     from birds.dialogs.references_dialog import ReferencesDialog
     from birds.dialogs.save_file_dialog import SaveStatisticsDialog
+    from birds.dialogs.line_dialog import LineDialog
+    from birds.coordinates import categorical, ternary
     keep = _english_on_purpose(full_df)
     for dialog in (EditPlotDialog(window.style, full_df), ExportPlotDialog(),
                    ImportDialog(), PreprocessDialog(window.data),
                    ReferencesDialog(), SaveStatisticsDialog(),
-                   DetectionLimitsDialog(window.data)):
+                   DetectionLimitsDialog(window.data),
+                   LineDialog([("", ternary(("A", "F", "M")))]),
+                   LineDialog([("Panel 1", categorical(["La", "Ce"])),
+                               ("Panel 2", categorical(["La", "Ce"]))])):
         left = _still_english(_texts(dialog), keep)
         assert not left, (type(dialog).__name__, left)
 
@@ -253,6 +258,19 @@ def test_the_filter_lines_read_in_spanish(window, full_df, qapp):
     window.tectonic.update_plot()
     line = window.tectonic.composition_status.text()
     assert line.startswith("<b>Filtro desactivado.</b>"), line
+
+
+def test_the_limit_messages_read_in_spanish(window, qapp):
+    """What the limits box says when a bound cannot be drawn."""
+    window._open_classification_family("volcanic")
+    view = window.classification
+    window.stack.setCurrentWidget(view)
+    view.frame_grp.x_min.setText("70")
+    view.frame_grp.x_max.setText("40")
+    view.update_plot()
+    assert view.frame_grp.note.text() == \
+        "X: el mínimo debe ser menor que el máximo."
+    assert view.frame_grp.text_size.specialValueText().startswith("Auto (")
 
 
 def test_the_plots_work_in_spanish(window, qapp):

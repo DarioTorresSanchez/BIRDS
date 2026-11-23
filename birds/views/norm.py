@@ -251,6 +251,12 @@ class NormView(QWidget):
         bar_layout.addLayout(bf)
         layout.addWidget(bar_box)
 
+        # Axis limits (Y; the bars are X) and the in-plot text size.
+        from .frame_group import FrameGroup
+        self.frame_grp = FrameGroup()
+        self.frame_grp.changed.connect(self._redraw_bars)
+        layout.addWidget(self.frame_grp)
+
         # Auto-fill -------------------------------------------------------
         attach_tooltip = (
             "When ON, B.I.R.D.S adds the <code>norm_*</code> columns to "
@@ -460,7 +466,15 @@ class NormView(QWidget):
                       bbox_to_anchor=(1.01, 1.0),
                       fontsize=8, frameon=False, ncol=1)
         fig.tight_layout()
+        # One bar per sample or group across: only Y takes limits.
+        from ..coordinates import attach, frame_of, y_only
+        attach(ax, y_only(frame_of(ax)))
+        self.frame_grp.apply(fig)
         self.canvas.draw()
+
+    def _redraw_bars(self) -> None:
+        if self._result is not None:
+            self._draw_bar_plot(self._result)
 
     # ------------------------------------------------------------- summary
     def _update_summary(self, result: pd.DataFrame) -> None:
@@ -634,6 +648,7 @@ class NormView(QWidget):
             "min_pct_index": self.min_pct_threshold.currentIndex(),
             "attach": ws.check_state(self.attach_chk),
             "has_result": self._result is not None,
+            "limits": self.frame_grp.state(),
         }
 
     def restore(self, state: dict) -> None:
@@ -652,6 +667,7 @@ class NormView(QWidget):
         if idx is not None and 0 <= idx < self.min_pct_threshold.count():
             self.min_pct_threshold.setCurrentIndex(int(idx))
         ws.restore_check(self.attach_chk, state.get("attach"))
+        self.frame_grp.restore(state.get("limits"))
 
     def restore_result(self, result_df: pd.DataFrame) -> None:
         """Re-populate the table / bar plot / summary from a cached CIPW

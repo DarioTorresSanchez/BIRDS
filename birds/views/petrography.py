@@ -46,6 +46,7 @@ from .annotation_controller import AnnotationController
 from .plot_canvas import PlotCanvas
 from .widgets import AxisGroup, GroupingGroup, LegendGroup
 from .deferral import defer_while_hidden
+from .frame_group import FrameGroup
 
 
 # Catalogue of petrographic diagrams shown in the selector.
@@ -228,6 +229,10 @@ class PetrographyView(QWidget):
         # Annotation toolkit — ternary diagrams use barycentric clicks
         # so identify-sample is awkward; keep it disabled here.
         self.annotation_ctl = AnnotationController(self, sample_resolver=None)
+        # Axis limits and the size of the text in the plot.
+        self.frame_grp = FrameGroup()
+        self.frame_grp.changed.connect(self.update_plot)
+        layout.addWidget(self.frame_grp)
         layout.addWidget(self.annotation_ctl.group)
 
         layout.addStretch(1)
@@ -252,6 +257,7 @@ class PetrographyView(QWidget):
             return      # drawn when its page is shown
         # Annotations belong to the diagram they were drawn on.
         self.annotation_ctl.set_context(self._diagram_key)
+        self.frame_grp.set_context(self._diagram_key)
         if not self._diagram_key:
             return
         diagram = get_diagram(self._diagram_key)
@@ -277,6 +283,7 @@ class PetrographyView(QWidget):
             return
         if self.canvas.figure.axes:
             self.annotation_ctl.draw(self.canvas.figure.axes[0])
+        self.frame_grp.apply(self.canvas.figure)
         self.canvas.draw()
 
     # ------------------------------------------------------------------ impl
@@ -327,6 +334,7 @@ class PetrographyView(QWidget):
             "legend": ws.legend_group_state(self.legend_grp),
             "grouping": ws.grouping_group_state(self.grouping_grp),
             "annotations": self.annotation_ctl.serialize(),
+            "limits": self.frame_grp.state(),
         }
 
     def restore(self, state: dict) -> None:
@@ -342,3 +350,4 @@ class PetrographyView(QWidget):
         ws.restore_grouping_group(self.grouping_grp, state.get("grouping"))
         self.annotation_ctl.restore(state.get("annotations"),
                                     legacy_context=state.get("diagram_key", ""))
+        self.frame_grp.restore(state.get("limits"))

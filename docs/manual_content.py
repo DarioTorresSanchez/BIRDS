@@ -291,6 +291,42 @@ SECTIONS = [
          "figures go to journals that publish in English. Your own column "
          "and group names are never changed, and a session saved in one "
          "language opens in the other."},
+        {"type": "h2", "text": "5.2  Axis limits and the text in the plot"},
+        {"type": "p", "text":
+         "Every plotting view — Classification, Bivariate, Spider, "
+         "Tectonic, Isotopes, Petrography, Map, Norm and the Statistics "
+         "plots — has an “Axis limits and text in the plot” box above "
+         "its annotations."},
+        {"type": "bullet", "items": [
+            "Text in the plot — the size, in points, of the text the "
+            "diagram draws inside its frame: field and line names, notes "
+            "and your own annotations. The number is the size of the "
+            "commonest of them (the field names on a classification "
+            "diagram); the others keep their proportion, so a heading "
+            "drawn larger stays larger. Auto shows the size the diagram "
+            "uses, and one step up starts from it. Axis titles, ticks "
+            "and the legend keep their own font sizes.",
+            "X from … to, Y from … to — the axis limits. A field left "
+            "empty keeps the diagram's own limit, shown in grey; a comma "
+            "or a point may be used for decimals. Samples the new frame "
+            "leaves out are flagged at the edge and counted “off the "
+            "frame” under the canvas, and field names that fall outside "
+            "it are not drawn. On a logarithmic axis the limits must be "
+            "above 0. Reset limits goes back to the diagram's own.",
+            "The limits belong to the diagram they were typed on — those "
+            "set on TAS are not carried to the AFM — and, in Bivariate, "
+            "to the pair of variables. A diagram of several panels "
+            "(Frost, the Verma sets, Bivariate Paired) has a Panel "
+            "choice: each panel keeps its own limits.",
+            "A triangle (AFM, QAPF, the tectonic ternaries) has no X-Y "
+            "axes, so its limits are off; on a spider diagram only Y "
+            "takes limits — the elements are chosen in their list. On "
+            "the map the limits are longitude and latitude, and the "
+            "kriged surface and the scale bar are built on them.",
+        ]},
+        {"type": "p", "text":
+         "Both settings are saved with the session and go into the "
+         "exported figure."},
     ]),
 
     ("6. Loading your data", [
@@ -567,6 +603,27 @@ SECTIONS = [
          "the views that show many diagrams — Classification, Tectonic, "
          "Petrography and Isotopes — each diagram keeps its own "
          "annotations: an arrow drawn on TAS stays on TAS."},
+        {"type": "h2", "text": "Line by coordinates"},
+        {"type": "p", "text":
+         "Annotations → Line by coordinates… draws a line or an arrow "
+         "between two points you type instead of click — a boundary "
+         "from a paper, a tie line, a threshold — with its colour, "
+         "width and style (solid, dashed, dotted, dash-dot) and, for an "
+         "arrow, an optional label at its tail. The coordinates are the "
+         "diagram's own:"},
+        {"type": "bullet", "items": [
+            "X and Y on a plain diagram, in the units of its axes;",
+            "on a triangle, the proportions of its three apices, "
+            "normalised — 20 / 30 / 50 and 0.2 / 0.3 / 0.5 are the same "
+            "point;",
+            "on the QAPF, the modal Q, A, P and F, one of Q and F being 0;",
+            "on a spider diagram, an element picked from the list and a "
+            "normalised value.",
+        ]},
+        {"type": "p", "text":
+         "In Paired, a Panel choice says which X-Y pair the line goes "
+         "on. The line is listed with the other annotations, saved with "
+         "the session, and removed like them."},
     ]),
 
     ("9. Spider diagrams", [

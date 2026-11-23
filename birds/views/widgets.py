@@ -692,6 +692,8 @@ class AnnotationGroup(QGroupBox):
     mode_requested = Signal(str)
     clear_requested = Signal()
     delete_index = Signal(int)
+    #: "Line by coordinates…" pressed: the owner opens the dialog.
+    coordinates_requested = Signal()
 
     def __init__(self, title: str = "Annotations") -> None:
         super().__init__(title)
@@ -716,6 +718,17 @@ class AnnotationGroup(QGroupBox):
         for b in (self.btn_line, self.btn_arrow, self.btn_text, self.btn_sample):
             tools.addWidget(b)
         v.addLayout(tools)
+
+        exact = QHBoxLayout()
+        self.btn_coords = QPushButton("Line by coordinates…")
+        self.btn_coords.setToolTip(
+            "Draw a line or an arrow between two points you type, in the "
+            "diagram's own coordinates (on a triangle, the proportions of "
+            "its apices).")
+        self.btn_coords.clicked.connect(self._on_coordinates)
+        exact.addWidget(self.btn_coords)
+        exact.addStretch(1)
+        v.addLayout(exact)
 
         self.status_lbl = QLabel("No tool active.")
         self.status_lbl.setStyleSheet("color: #5b6478; font-size: 10px;")
@@ -775,6 +788,13 @@ class AnnotationGroup(QGroupBox):
         }
         self.status_lbl.setText(hints.get(mode, ""))
         self.mode_requested.emit(mode)
+
+    def _on_coordinates(self) -> None:
+        # A click tool left armed would take the next click on the plot.
+        if self._current_mode != ANN_MODE_NONE:
+            self.cancel_mode()
+            self.mode_requested.emit(ANN_MODE_NONE)
+        self.coordinates_requested.emit()
 
     def cancel_mode(self) -> None:
         """Called by the view after an annotation is placed (or the user

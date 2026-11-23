@@ -38,10 +38,32 @@ class SafeCursorCanvas(FigureCanvasQTAgg):
             self.setCursor(shape)
 
 
+class LayoutMemoryFigure(Figure):
+    """A Figure that remembers how its diagram last laid it out, so the
+    user's axis limits and text size (birds/plot_frame.py), applied once
+    the diagram is drawn, can lay it out the same way again: a
+    multi-panel diagram keeps the strip it reserved for its legend."""
+
+    _last_layout = None
+
+    def tight_layout(self, *args, **kwargs):
+        self._last_layout = (args, kwargs)
+        return super().tight_layout(*args, **kwargs)
+
+    def clear(self, keep_observers=False):
+        self._last_layout = None
+        return super().clear(keep_observers)
+
+    def redo_layout(self) -> None:
+        if self._last_layout is not None:
+            args, kwargs = self._last_layout
+            super().tight_layout(*args, **kwargs)
+
+
 class PlotCanvas(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.figure = Figure(figsize=(7, 5), dpi=100)
+        self.figure = LayoutMemoryFigure(figsize=(7, 5), dpi=100)
         self.canvas = SafeCursorCanvas(self.figure)
         self.toolbar = NavigationToolbar2QT(self.canvas, self)
 

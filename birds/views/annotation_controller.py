@@ -82,6 +82,7 @@ class AnnotationController:
         self.group.mode_requested.connect(self._on_mode)
         self.group.clear_requested.connect(self.clear)
         self.group.delete_index.connect(self.delete_index)
+        self.group.coordinates_requested.connect(self.add_by_coordinates)
 
     # ------------------------------------------------------------------
     # Wiring
@@ -157,6 +158,27 @@ class AnnotationController:
             del self.annotations[idx]
             self.group.refresh(self.annotations)
             self._redraw()
+
+    def target_axes(self):
+        """The axes annotations go on: the figure's first."""
+        canvas = getattr(self.view, "canvas", None)
+        figure = getattr(canvas, "figure", None)
+        return figure.axes[0] if figure is not None and figure.axes else None
+
+    def add_by_coordinates(self) -> None:
+        """*Line by coordinates…*: ask for the two ends, add the line."""
+        from ..coordinates import frame_of
+        frame = frame_of(self.target_axes()) if self.enabled else None
+        if frame is None:
+            from PySide6.QtWidgets import QMessageBox
+            QMessageBox.information(
+                self.view, "Line by coordinates",
+                "This plot has no coordinates to type a line in.")
+            return
+        from ..dialogs.line_dialog import LineDialog
+        dialog = LineDialog([("", frame)], self.view)
+        if dialog.exec() == LineDialog.DialogCode.Accepted:
+            self._add(dialog.annotation())
 
     # ------------------------------------------------------------------
     # Internals

@@ -21,6 +21,7 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 
+from .plot_frame import ANNOTATION_GID as TEXT_GID
 
 _KIND_REGISTRY: Dict[str, type] = {}
 
@@ -87,14 +88,16 @@ class ArrowAnnotation(_BaseAnnotation):
     x2: float = 1.0
     y2: float = 1.0
     label: str = ""
+    linestyle: str = "-"
 
     def draw(self, ax) -> None:
         ax.annotate(
             self.label, xy=(self.x2, self.y2), xytext=(self.x1, self.y1),
             arrowprops=dict(arrowstyle="->", color=self.color,
-                            linewidth=self.linewidth, shrinkA=0, shrinkB=2),
+                            linewidth=self.linewidth,
+                            linestyle=self.linestyle, shrinkA=0, shrinkB=2),
             fontsize=10, color=self.color, ha="left", va="bottom",
-            zorder=6,
+            zorder=6, gid=TEXT_GID,
         )
 
     def hit_distance(self, x: float, y: float) -> float:
@@ -114,7 +117,7 @@ class TextAnnotation(_BaseAnnotation):
 
     def draw(self, ax) -> None:
         kwargs = dict(fontsize=self.fontsize, color=self.color,
-                      ha="left", va="bottom", zorder=6)
+                      ha="left", va="bottom", zorder=6, gid=TEXT_GID)
         if self.bbox:
             kwargs["bbox"] = dict(facecolor="white", edgecolor="#888",
                                    alpha=0.85, pad=2,
@@ -147,7 +150,7 @@ class SampleAnnotation(_BaseAnnotation):
             arrowprops=dict(arrowstyle="-", color=self.color,
                             linewidth=0.6, alpha=0.7),
             fontsize=9, color=self.color, zorder=6,
-            ha="left", va="bottom",
+            ha="left", va="bottom", gid=TEXT_GID,
             bbox=dict(facecolor="white", edgecolor=self.color,
                        linewidth=0.6, alpha=0.85, pad=1.5,
                        boxstyle="round,pad=0.2"),

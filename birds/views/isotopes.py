@@ -72,6 +72,7 @@ from ..isotope_fields import (
 from .annotation_controller import AnnotationController, nearest_sample
 from .plot_canvas import PlotCanvas
 from .deferral import defer_while_hidden
+from .frame_group import FrameGroup
 
 
 # ---------------------------------------------------------------------------
@@ -543,6 +544,10 @@ class IsotopesView(QWidget):
         # so all four tools work out of the box.
         self.annotation_ctl = AnnotationController(
             self, sample_resolver=self._resolve_sample)
+        # Axis limits and the size of the text in the plot.
+        self.frame_grp = FrameGroup()
+        self.frame_grp.changed.connect(self.update_plot)
+        layout.addWidget(self.frame_grp)
         layout.addWidget(self.annotation_ctl.group)
 
         layout.addStretch(1)
@@ -781,6 +786,11 @@ class IsotopesView(QWidget):
             return      # drawn when its page is shown
         # Annotations belong to the diagram they were drawn on.
         self.annotation_ctl.set_context(self.diagram_combo.currentData())
+        # Limits belong to the axes: against SiO₂, to the ratio plotted.
+        frame_key = self.diagram_combo.currentData()
+        if frame_key == "vs_sio2":
+            frame_key = f"vs_sio2|{self.sio2_y_combo.currentText()}"
+        self.frame_grp.set_context(frame_key)
         df = self._active_df()
         if df is None or df.empty:
             self._empty("Load a dataset (Data → Import) to plot isotope diagrams.")
@@ -794,6 +804,8 @@ class IsotopesView(QWidget):
             self._plot_pb(df, y_iso="207")
         else:
             self._plot_pb(df, y_iso="208")
+        fig = self.canvas.figure
+        self.frame_grp.apply(fig, axes=fig.axes[:1])
         # Cross-view brushing overlay on whatever the panel just drew.
         from .brushing import draw_selection_overlay
         draw_selection_overlay(self)
@@ -1291,6 +1303,7 @@ class IsotopesView(QWidget):
             "eps_axes": ws.check_state(self.eps_axes_chk),
             "legend": ws.check_state(self.legend_chk),
             "annotations": self.annotation_ctl.serialize(),
+            "limits": self.frame_grp.state(),
         }
 
     def restore(self, state: dict) -> None:
@@ -1335,3 +1348,4 @@ class IsotopesView(QWidget):
         ws.restore_check(self.sio2_ref_chk, state.get("sio2_reference"))
         self.annotation_ctl.restore(state.get("annotations"),
                                     legacy_context=self.diagram_combo.currentData())
+        self.frame_grp.restore(state.get("limits"))

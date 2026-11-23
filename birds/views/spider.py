@@ -50,6 +50,8 @@ from .widgets import (
     small_button,
 )
 from .deferral import defer_while_hidden
+from .frame_group import FrameGroup
+from ..coordinates import attach, categorical
 
 
 # ---------------------------------------------------------------------------
@@ -224,6 +226,10 @@ class _SpiderControls(QWidget):
         self.axis_grp.log_x.setVisible(False)
         layout.addWidget(self.axis_grp)
 
+        # ── Axis limits (Y; the elements are X) and in-plot text ──────
+        self.frame_grp = FrameGroup()
+        layout.addWidget(self.frame_grp)
+
         # ── Legend ─────────────────────────────────────────────────────
         self.legend_grp = LegendGroup()
         layout.addWidget(self.legend_grp)
@@ -397,6 +403,7 @@ class SpiderView(QWidget):
             # colour / linestyle / linewidth / marker on a checked
             # reservoir's inline row.
             ctrl.reservoirs_grp.styles_changed.connect(self.update_plot)
+            ctrl.frame_grp.changed.connect(self.update_plot)
             # Controls made after the window wired the rest: live too.
             from .widgets import make_live
             make_live(ctrl, self.update_plot)
@@ -735,6 +742,10 @@ class SpiderView(QWidget):
         ax.set_ylabel(y_label, **ctrl.axis_grp.axis_style(y_label).label_kwargs())
         if ctrl.axis_grp.log_y.isChecked():
             ax.set_yscale("log")
+        # X is a list of elements: a line is typed by element, and only
+        # Y takes limits.
+        attach(ax, categorical(elements, y_name=y_label,
+                               x_name=x_label or "Element"))
         ax.grid(True, axis="both", which="major", linewidth=0.5,
                 color="#d4d8e1", alpha=0.7, zorder=0)
         ax.grid(True, axis="y", which="minor", linewidth=0.4,
@@ -760,6 +771,7 @@ class SpiderView(QWidget):
         ann_ctl = self._annotation_ctls.get(self._mode)
         if ann_ctl is not None and fig.axes:
             ann_ctl.draw(fig.axes[0])
+        ctrl.frame_grp.apply(fig, axes=[ax])
         from .brushing import draw_selection_overlay
         draw_selection_overlay(self)
         self._update_count_label(df, elements, available)
@@ -882,6 +894,7 @@ class SpiderView(QWidget):
             "connect": ws.check_state(ctrl.connect_chk),
             "envelope": ctrl.envelope_combo.currentData(),
             "axis": ws.axis_group_state(ctrl.axis_grp),
+            "limits": ctrl.frame_grp.state(),
             "legend": ws.legend_group_state(ctrl.legend_grp),
             "grouping": ws.grouping_group_state(ctrl.grouping_grp),
             "reservoirs": ws.reservoirs_state(ctrl.reservoirs_grp),
@@ -922,6 +935,7 @@ class SpiderView(QWidget):
             if idx >= 0:
                 ctrl.envelope_combo.setCurrentIndex(idx)
         ws.restore_axis_group(ctrl.axis_grp, state.get("axis"))
+        ctrl.frame_grp.restore(state.get("limits"))
         ws.restore_legend_group(ctrl.legend_grp, state.get("legend"))
         ws.restore_grouping_group(ctrl.grouping_grp, state.get("grouping"))
         ws.restore_reservoirs(ctrl.reservoirs_grp, state.get("reservoirs"))

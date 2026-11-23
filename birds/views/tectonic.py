@@ -35,6 +35,7 @@ from .widgets import (
     LegendGroup,
 )
 from .deferral import defer_while_hidden
+from .frame_group import FrameGroup, panels_of
 
 
 def _composition_label(target: str) -> str:
@@ -230,6 +231,10 @@ class TectonicView(QWidget):
         # Annotation toolkit
         self.annotation_ctl = AnnotationController(
             self, sample_resolver=self._resolve_sample)
+        # Axis limits and the size of the text in the plot.
+        self.frame_grp = FrameGroup()
+        self.frame_grp.changed.connect(self.update_plot)
+        layout.addWidget(self.frame_grp)
         layout.addWidget(self.annotation_ctl.group)
 
         layout.addStretch(1)
@@ -262,6 +267,7 @@ class TectonicView(QWidget):
             return      # drawn when its page is shown
         # Annotations belong to the diagram they were drawn on.
         self.annotation_ctl.set_context(self._diagram_key)
+        self.frame_grp.set_context(self._diagram_key)
         self.majors_box.sync(self.data)
         if not self._diagram_key:
             return
@@ -298,20 +304,24 @@ class TectonicView(QWidget):
             self._empty_canvas(tr("Plot error:\n{exc}").format(exc=exc))
             return
         # Replay annotations on the primary axis if any was created.
-        if self.canvas.figure.axes:
-            self.annotation_ctl.draw(self.canvas.figure.axes[0])
+        fig = self.canvas.figure
+        if fig.axes:
+            self.annotation_ctl.draw(fig.axes[0])
+        result = self.frame_grp.apply(fig, panels=panels_of(fig))
         from .brushing import draw_selection_overlay
         draw_selection_overlay(self)
-        self._update_count_label(diagram, df_to_plot)
+        self._update_count_label(diagram, df_to_plot, result.frames)
         self.canvas.draw()
 
-    def _update_count_label(self, diagram, filtered_df) -> None:
+    def _update_count_label(self, diagram, filtered_df, frames=None) -> None:
         """Tally samples reaching the canvas.  Multi-panel Verma
         templates have no single (x, y) mapping, so for those the tally
-        reports filter / visibility only."""
+        reports filter / visibility only.  *frames* are the limits the
+        user set, by panel."""
         from .sample_counts import count_for_diagram
         self.count_label.show_report(count_for_diagram(
-            diagram, self.data.df, filtered_df, self.plot_style))
+            diagram, self.data.df, filtered_df, self.plot_style,
+            frames=frames))
 
     def _selection_points(self, names):
         """Coordinates of the selected samples on the active single-axis
@@ -539,6 +549,7 @@ class TectonicView(QWidget):
             "comp_filter": ws.check_state(self.composition_filter_chk),
             "rock_filter": ws.check_state(self.rock_type_filter_chk),
             "annotations": self.annotation_ctl.serialize(),
+            "limits": self.frame_grp.state(),
         }
 
     def restore(self, state: dict) -> None:
@@ -559,3 +570,4 @@ class TectonicView(QWidget):
         ws.restore_check(self.rock_type_filter_chk, state.get("rock_filter"))
         self.annotation_ctl.restore(state.get("annotations"),
                                     legacy_context=state.get("diagram_key", ""))
+        self.frame_grp.restore(state.get("limits"))

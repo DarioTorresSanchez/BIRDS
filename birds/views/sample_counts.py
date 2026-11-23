@@ -193,8 +193,20 @@ def panel_coords(diagram, df: Optional[pd.DataFrame]):
     return xs, ys, True
 
 
-def count_for_diagram(diagram, source_df, filtered_df, plot_style):
+def _framed(frames, key: str, x_range, y_range):
+    """The frame the user typed for panel *key*, else the diagram's."""
+    typed = (frames or {}).get(key)
+    return (typed[0], typed[1]) if typed is not None else (x_range, y_range)
+
+
+def count_for_diagram(diagram, source_df, filtered_df, plot_style,
+                      frames=None):
     """Convenience wrapper: resolve the coordinates then tally.
+
+    *frames* are the limits the user set (birds/plot_frame.py), by
+    panel -- ``"0"``, ``"1"``… on a diagram of panels, ``""`` on one of
+    a single axes -- and replace the diagram's own frame in the tally,
+    so a sample the typed limits leave out is counted off the frame.
 
     Templates whose panels need different elements -- Frost's grid --
     expose every panel through ``_panels_xy`` and are tallied across
@@ -212,12 +224,15 @@ def count_for_diagram(diagram, source_df, filtered_df, plot_style):
                 panels = panels_xy(filtered_df)
             except Exception:                              # noqa: BLE001
                 panels = []
+        panels = [(xs, ys, *_framed(frames, str(i), x_range, y_range))
+                  for i, (xs, ys, x_range, y_range) in enumerate(panels)]
         return count_panels(source_df, filtered_df, panels, plot_style)
     xs, ys, single = diagram_coords(diagram, filtered_df)
     if single:
         return count_samples(source_df, filtered_df, xs, ys, plot_style,
-                             getattr(diagram, "x_range", None),
-                             getattr(diagram, "y_range", None))
+                             *_framed(frames, "",
+                                      getattr(diagram, "x_range", None),
+                                      getattr(diagram, "y_range", None)))
     pxs, pys, countable = panel_coords(diagram, filtered_df)
     if countable:
         # Panels carry their own limits; the tally follows the first
@@ -225,8 +240,9 @@ def count_for_diagram(diagram, source_df, filtered_df, plot_style):
         panels = getattr(diagram, "panels", None) or ()
         first = panels[0] if panels else None
         return count_samples(source_df, filtered_df, pxs, pys, plot_style,
-                             getattr(first, "x_range", None),
-                             getattr(first, "y_range", None))
+                             *_framed(frames, "0",
+                                      getattr(first, "x_range", None),
+                                      getattr(first, "y_range", None)))
     rep = CountReport(total=len(source_df) if source_df is not None else 0)
     if filtered_df is None or filtered_df.empty:
         rep.filtered = rep.total
