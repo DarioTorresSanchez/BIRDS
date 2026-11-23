@@ -3,6 +3,8 @@ matplotlib>=3.7
 pandas>=2.0
 numpy>=1.24
 openpyxl>=3.1
+# Sessions keep their tables as Parquet.
+pyarrow>=14
 scipy>=1.10
 # Coordinate-format parsers for the Map view (UTM + MGRS).  Without
 # pyproj, the view falls back to a Snyder series expansion (~1 m

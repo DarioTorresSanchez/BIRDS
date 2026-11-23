@@ -6,10 +6,8 @@ from typing import Optional
 
 import pandas as pd
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QCheckBox,
-    QColorDialog,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -26,6 +24,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..views.widgets import ColorButton
 from ..plot_style import (
     DEFAULT_COLORS,
     DEFAULT_MARKERS,
@@ -61,37 +60,6 @@ MARKER_CHOICES: tuple[tuple[str, str], ...] = (
 # ---------------------------------------------------------------------------
 # Small reusable widgets
 # ---------------------------------------------------------------------------
-
-class ColorButton(QPushButton):
-    """A button whose face displays the currently-selected color."""
-
-    def __init__(self, color: str = "#1f77b4", parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        self._color = color
-        self.setFixedSize(56, 28)
-        self.clicked.connect(self._pick)
-        self._refresh()
-
-    @property
-    def color(self) -> str:
-        return self._color
-
-    def set_color(self, color: str) -> None:
-        self._color = color
-        self._refresh()
-
-    def _pick(self) -> None:
-        chosen = QColorDialog.getColor(QColor(self._color), self, "Choose colour")
-        if chosen.isValid():
-            self._color = chosen.name()
-            self._refresh()
-
-    def _refresh(self) -> None:
-        self.setStyleSheet(
-            f"background-color: {self._color}; border: 1px solid #888;"
-            " border-radius: 4px;"
-        )
-
 
 class GroupRow(QWidget):
     """One row in the groups table.

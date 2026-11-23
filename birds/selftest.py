@@ -121,10 +121,19 @@ def _cipw() -> str:
 def _session_and_excel() -> str:
     from .session import SessionState, load_session, save_session
 
+    import zipfile
+
     df = pd.DataFrame({"Sample_Name": ["A"], "SiO2": [50.0]})
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "check.birds"
         save_session(path, SessionState(data={"main": df}))
+        # Without pyarrow a session is saved as CSV instead, round-trips
+        # here all the same, and the sessions saved by every other
+        # install cannot be opened: the Windows installers up to
+        # 0.1.0b4 were built so.
+        if "data/main.parquet" not in zipfile.ZipFile(path).namelist():
+            raise ValueError("sessions are not saved as Parquet "
+                             "(pyarrow missing)")
         back = load_session(path).data["main"]
         if float(back["SiO2"].iloc[0]) != 50.0:
             raise ValueError("session did not round-trip")

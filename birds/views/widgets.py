@@ -623,11 +623,23 @@ class ReservoirGroup(QGroupBox):
 
 
 class ColorButton(QPushButton):
-    """A button whose face displays the currently-selected colour."""
+    """A button whose face displays the currently-selected colour; a
+    click opens the colour picker.
+
+    The face is styled by the button's object name.  A style sheet with
+    no selector cascades to every child of the widget it is set on, and
+    the colour picker opened from the button was one: on Windows, where
+    Qt draws the picker itself (the Mac uses the system's), the whole
+    picker took the group's colour as its background.  The picker is
+    now also a child of the window, not of the button.
+    """
+
+    OBJECT_NAME = "colourSwatch"
 
     def __init__(self, color: str = "#1f77b4", parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._color = color
+        self.setObjectName(self.OBJECT_NAME)
         self.setFixedSize(56, 28)
         self.clicked.connect(self._pick)
         self._refresh()
@@ -641,15 +653,16 @@ class ColorButton(QPushButton):
         self._refresh()
 
     def _pick(self) -> None:
-        chosen = QColorDialog.getColor(QColor(self._color), self, "Choose colour")
+        chosen = QColorDialog.getColor(QColor(self._color), self.window(),
+                                       "Choose colour")
         if chosen.isValid():
             self._color = chosen.name()
             self._refresh()
 
     def _refresh(self) -> None:
         self.setStyleSheet(
-            f"background-color: {self._color}; border: 1px solid #888;"
-            " border-radius: 4px;"
+            f"QPushButton#{self.OBJECT_NAME} {{ background-color: "
+            f"{self._color}; border: 1px solid #888; border-radius: 4px; }}"
         )
 
 

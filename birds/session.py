@@ -360,18 +360,29 @@ def _write_parquet(zf: zipfile.ZipFile, arcname: str, df: pd.DataFrame) -> None:
     zf.writestr(arc, buf.getvalue())
 
 
+#: How a Parquet file begins (and ends).
+PARQUET_MAGIC = b"PAR1"
+
+
 def _read_parquet(zf: zipfile.ZipFile, arcname: str) -> pd.DataFrame:
     with zf.open(arcname) as fh:
         data = fh.read()
-    # The fallback path may have written .csv instead of .parquet.
-    if arcname.endswith(".csv"):
+    # The fallback path may have written CSV, under a .csv name -- or,
+    # in some old sessions, under the .parquet one.
+    if not data.startswith(PARQUET_MAGIC):
         return pd.read_csv(io.BytesIO(data), index_col=0)
     try:
         return pd.read_parquet(io.BytesIO(data))
-    except Exception:
-        # Some old sessions might have CSV bytes stored under a
-        # .parquet name; try that as a last resort.
-        return pd.read_csv(io.BytesIO(data), index_col=0)
+    except ImportError as exc:
+        # Read as CSV, Parquet's binary gave "'utf-8' codec can't decode
+        # byte..." -- what the Windows installers up to 0.1.0b4, built
+        # without pyarrow, showed for every session saved on a Mac.
+        raise SessionError(
+            "This session keeps its tables in Parquet format, which this "
+            "installation of B.I.R.D.S cannot read: the pyarrow library "
+            "is missing. Install the current B.I.R.D.S, or run "
+            "'pip install pyarrow' if you run it from the source."
+        ) from exc
 
 
 def _json_default(obj):
