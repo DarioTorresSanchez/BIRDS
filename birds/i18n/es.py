@@ -299,6 +299,10 @@ CATALOGUE = {
     "<b>Show groups:</b>": "<b>Mostrar grupos:</b>",
     "Separate plot by group (facet)":
         "Un gráfico por grupo (facetas)",
+    "One panel per visible group, each the whole diagram with that "
+    "group's samples, under one legend.":
+        "Un panel por cada grupo visible, cada uno con el diagrama "
+        "completo y las muestras de ese grupo, bajo una sola leyenda.",
     "Rock-type filter": "Filtro por tipo de roca",
     "Auto-filter by Rock_Type (Volcanic / Plutonic)":
         "Filtrar por Rock_Type (volcánicas / plutónicas)",

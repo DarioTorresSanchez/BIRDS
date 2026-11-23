@@ -80,6 +80,24 @@ def panels_of(figure) -> Optional[list]:
     return out
 
 
+def panels_across(figures) -> Optional[list]:
+    """:func:`panels_of` for one diagram drawn on several *figures* --
+    a panel per group, as Classification draws its facets.
+
+    ``[(key, label, [ax, …])]``: panel *k* gathers the *k*-th panel of
+    every group, so limits typed on Frost's MALI apply to each group's
+    MALI, and are the ones typed without facets.  None when the diagram
+    has one axes, or the groups' panels differ: then the limits go to
+    every axes alike.
+    """
+    each = [panels_of(figure) for figure in figures]
+    if not each or any(p is None for p in each) \
+            or len({len(p) for p in each}) != 1:
+        return None
+    return [(key, label, [panels[i][2] for panels in each])
+            for i, (key, label, _ax) in enumerate(each[0])]
+
+
 class FrameGroup(QGroupBox):
     """Text size in the plot, and X / Y limits.
 
@@ -234,7 +252,9 @@ class FrameGroup(QGroupBox):
         """Apply the settings to the drawn *figure*.
 
         *panels*, for a diagram of distinct panels, is ``[(key, label,
-        ax)]``: each gets its own limits.  Otherwise the limits go to
+        ax)]``: each gets its own limits.  *ax* may be a list of axes
+        that share them -- the same panel drawn once per group
+        (:func:`panels_across`).  Otherwise the limits go to
         every axes of *axes* (default: the figure's) that takes them.
         Returns the result for the first panel; ``result.frames`` maps
         each panel's key (``""`` without panels) to its frame.
@@ -248,8 +268,9 @@ class FrameGroup(QGroupBox):
             result = None
             problems: List[str] = []
             for key, _label, ax in panels:
+                shared = list(ax) if isinstance(ax, (list, tuple)) else [ax]
                 part = plot_frame.apply(figure, self.settings(str(key)),
-                                        [ax], text=False, relayout=False)
+                                        shared, text=False, relayout=False)
                 self._auto[str(key)] = (part.auto_limits, part.x_limits,
                                         part.y_limits)
                 if part.frame is not None:

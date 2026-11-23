@@ -62,6 +62,12 @@ including what is still unverified.
 
 ### Fixed
 
+- **"Separate plot by group (facet)" did nothing in Classification**.
+  The box went into the plot options and no template read it. It now
+  draws one panel per visible group, each the whole diagram with that
+  group's samples, under one legend; Frost gives each group its four
+  panels. The typed axis limits, the sample count, annotations,
+  Identify sample and the cross-view selection work on the panels.
 - **A session saved on the Mac would not open on Windows** (reported
   by Darío): "'utf-8' codec can't decode byte…". pyarrow, which writes
   and reads the sessions' Parquet tables, was not a declared

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Optional
 
+import numpy as np
+import pandas as pd
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -26,20 +28,45 @@ from PySide6.QtWidgets import (
 from ..i18n import tr
 from ..composition import filter_by_rock_type
 from ..diagrams.catalog import CLASSIFICATION_PLUTONIC, CLASSIFICATION_VOLCANIC
+from ..diagrams.facets import plot_by_group
 from ..diagrams.registry import get_diagram
 from .base import header_html
-from ..diagrams.templates.base import AxisStyle, LegendStyle, PlotOptions
+from ..diagrams.templates.base import (
+    AxisStyle,
+    LegendStyle,
+    PlotOptions,
+    get_groups,
+)
 from .annotation_controller import AnnotationController, nearest_sample
 from .plot_canvas import PlotCanvas
 from .widgets import AdjustedMajorsBox
 from .deferral import defer_while_hidden
-from .frame_group import FrameGroup, panels_of
+from .frame_group import FrameGroup, panels_across, panels_of
 
 
 _FONT_CHOICES = ["DejaVu Sans", "Arial", "Helvetica", "Times New Roman",
                  "Courier New"]
 _LEGEND_LOCATIONS = ["best", "upper right", "upper left", "lower left",
                      "lower right", "center", "outside"]
+
+
+def _drawn_at(diagram, df):
+    """``(px, py) -> bool``: is one of *df*'s samples drawn at that point
+    of *diagram*?  Every point is, on a diagram without one (x, y) per
+    sample -- Frost's four panels -- since there is no telling."""
+    try:
+        xs, ys = (diagram._compute_xy(df) if df is not None and not df.empty
+                  else (None, None))
+    except Exception:                                      # noqa: BLE001
+        xs = ys = None
+    if xs is None or ys is None:
+        return lambda _px, _py: True
+    xs = np.asarray(pd.to_numeric(xs, errors="coerce"), dtype=float)
+    ys = np.asarray(pd.to_numeric(ys, errors="coerce"), dtype=float)
+
+    def held(px: float, py: float) -> bool:
+        return bool(np.any(np.isclose(xs, px) & np.isclose(ys, py)))
+    return held
 
 
 class ClassificationView(QWidget):
@@ -51,6 +78,9 @@ class ClassificationView(QWidget):
         self.plot_style = plot_style
         self._family = "volcanic"
         self._diagram_key: Optional[str] = None
+        #: The panels of the last render when it drew one per group
+        #: (birds/diagrams/facets.py); empty for a single diagram.
+        self._facets: list = []
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -219,6 +249,10 @@ class ClassificationView(QWidget):
         # Backwards-compatibility alias — the rest of this view still
         # reads ``self.facet_chk`` directly.
         self.facet_chk = self.grouping_grp.facet_chk
+        self.facet_chk.setToolTip(
+            "One panel per visible group, each the whole diagram with "
+            "that group's samples, under one legend.")
+        self.facet_chk.toggled.connect(self.update_plot)
         layout.addWidget(self.grouping_grp)
 
         # Rock-type filter — match the menu family (Volcanic / Plutonic)
@@ -311,20 +345,34 @@ class ClassificationView(QWidget):
             self.count_label.clear_report()
             return
         df = self._rock_type_filtered_df()
+        fig = self.canvas.figure
+        options = self._gather_options()
+        self._facets = []
         try:
-            diagram.plot(self.canvas.figure, df, self.plot_style,
-                         self._gather_options())
+            # A panel per group, when asked and there is more than one.
+            groups = (get_groups(df, self.plot_style)
+                      if options.facet_by_group else [])
+            if len(groups) > 1:
+                self._facets = plot_by_group(diagram, fig, groups,
+                                             self.plot_style, options)
+            else:
+                # The panels' constrained layout gives way to the
+                # template's own tight_layout.
+                fig.set_layout_engine(None)
+                diagram.plot(fig, df, self.plot_style, options)
         except Exception as exc:  # noqa: BLE001
-            self.canvas.figure.clear()
-            ax = self.canvas.figure.add_subplot(111)
+            self._facets = []
+            fig.clear()
+            fig.set_layout_engine(None)
+            ax = fig.add_subplot(111)
             ax.text(0.5, 0.5, tr("Plot error:\n{exc}").format(exc=exc), ha="center", va="center",
                     color="#b13a3a", fontsize=10, wrap=True)
             ax.axis("off")
-        # Replay user annotations on the primary axis.
-        fig = self.canvas.figure
-        if fig.axes:
-            self.annotation_ctl.draw(fig.axes[0])
-        result = self.frame_grp.apply(fig, panels=panels_of(fig))
+        self._draw_annotations(diagram)
+        # Limits typed on a panel apply to that panel of every group.
+        panels = (panels_across([f.subfigure for f in self._facets])
+                  if self._facets else panels_of(fig))
+        result = self.frame_grp.apply(fig, panels=panels)
         from .brushing import draw_selection_overlay
         draw_selection_overlay(self)
         self._update_count_label(diagram, df, result.frames)
@@ -339,46 +387,81 @@ class ClassificationView(QWidget):
             diagram, self.data.df, filtered_df, self.plot_style,
             frames=frames))
 
+    def _draw_annotations(self, diagram) -> None:
+        """Replay the user's annotations on the diagram's first axes --
+        on every group's, when there is a panel per group, each
+        identified sample on its own group's panel alone."""
+        fig = self.canvas.figure
+        if not self._facets:
+            if fig.axes:
+                self.annotation_ctl.draw(fig.axes[0])
+            return
+        for facet in self._facets:
+            if facet.axes:
+                self.annotation_ctl.draw(
+                    facet.axes[0], samples=_drawn_at(diagram, facet.df))
+
+    def _facet_of(self, ax):
+        """The panel *ax* belongs to, when there is a panel per group."""
+        return next((f for f in self._facets if ax in f.axes), None)
+
     def _selection_points(self, names):
         """Plotted coordinates of the given sample names, for the
-        cross-view selection overlay.  Single-axis diagrams only —
-        multi-panel templates are silently skipped."""
+        cross-view selection overlay: on the diagram's axes, or on each
+        group's panel.  Single-axis diagrams only — multi-panel
+        templates are silently skipped."""
         from .brushing import names_series
         diagram = get_diagram(self._diagram_key)
         if diagram is None or not hasattr(diagram, "_compute_xy"):
             return []
-        df = self._rock_type_filtered_df()
-        axes = self.canvas.figure.axes
-        if df is None or df.empty or not axes:
-            return []
-        xs, ys = diagram._compute_xy(df)
-        if xs is None or ys is None:
-            return []
-        nm = names_series(df)
-        m = nm.isin(names) & xs.notna() & ys.notna()
-        return [(axes[0], list(zip(xs[m], ys[m])))]
+        if self._facets:
+            targets = [(f.axes[0], f.df) for f in self._facets if f.axes]
+        else:
+            axes = self.canvas.figure.axes
+            targets = ([(axes[0], self._rock_type_filtered_df())]
+                       if axes else [])
+        out = []
+        for ax, df in targets:
+            if df is None or df.empty:
+                continue
+            xs, ys = diagram._compute_xy(df)
+            if xs is None or ys is None:
+                continue
+            nm = names_series(df)
+            m = nm.isin(names) & xs.notna() & ys.notna()
+            out.append((ax, list(zip(xs[m], ys[m]))))
+        return out
 
     def _resolve_sample(self, x: float, y: float):
         """Sample resolver for Identify-sample mode — uses the active
         diagram's own _compute_xy mapping so the click works on TAS,
-        K2O-SiO2, AFM, Jensen, etc. without per-diagram code."""
+        K2O-SiO2, AFM, Jensen, etc. without per-diagram code.  With a
+        panel per group, the click picks among the samples of the
+        panel clicked."""
         df = self.data.majors_df()
         if df is None or df.empty:
             return None
         diagram = get_diagram(self._diagram_key)
         if diagram is None:
             return None
-        # Apply the same rock-type filter the plot uses so the user
-        # doesn't accidentally label a sample that's hidden.
-        filtered = self._rock_type_filtered_df()
-        xs, ys = diagram._compute_xy(filtered)
-        if xs is None or ys is None:
-            return None
         axes = self.canvas.figure.axes
         if not axes:
             return None
+        ax = axes[0]
+        if self._facets:
+            facet = self._facet_of(self.annotation_ctl.clicked_axes)
+            if facet is None:
+                return None
+            filtered, ax = facet.df, self.annotation_ctl.clicked_axes
+        else:
+            # Apply the same rock-type filter the plot uses so the user
+            # doesn't accidentally label a sample that's hidden.
+            filtered = self._rock_type_filtered_df()
+        xs, ys = diagram._compute_xy(filtered)
+        if xs is None or ys is None:
+            return None
         return nearest_sample(filtered, xs, ys, x, y,
-                              axes[0].get_xlim(), axes[0].get_ylim())
+                              ax.get_xlim(), ax.get_ylim())
 
     def _rock_type_filtered_df(self):
         """Drop samples that don't belong to the current family

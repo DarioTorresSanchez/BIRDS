@@ -528,6 +528,20 @@ SECTIONS = [
          "Use the controls on the left to edit axis labels, font, "
          "legend location, and to enable a convex-hull shaded range "
          "per group."},
+        {"type": "h2", "text": "One panel per group"},
+        {"type": "p", "text":
+         "Tick Separate plot by group (facet) in the Grouping box to "
+         "draw the diagram once for each visible group: every panel is "
+         "the whole diagram, fields and curves included, with that "
+         "group's samples alone and the group's name above it. Frost's "
+         "diagram gives each group its four panels. One legend serves "
+         "every panel, in the grid's empty cell when there is one. Axis "
+         "limits apply to every panel — on Frost, those typed on a "
+         "panel apply to that panel of every group — and the sample "
+         "count is the same as on the single diagram. Lines, arrows "
+         "and text you add appear on every panel; an identified sample "
+         "is labelled on its own group's panel, and Identify sample "
+         "picks among the samples of the panel clicked."},
     ]),
 
     ("8. Bivariate diagrams", [

@@ -74,6 +74,8 @@ class AnnotationController:
         #: to -- a map view's variogram, say -- so a click there neither
         #: adds nor deletes anything.
         self.enabled = True
+        #: The axes of the last click on the canvas (see _on_click).
+        self.clicked_axes = None
         self._mode = ANN_MODE_NONE
         self._pending: Optional[tuple[float, float]] = None
         self.group = AnnotationGroup()
@@ -91,10 +93,20 @@ class AnnotationController:
         """Hook ``button_press_event`` so user clicks get routed here."""
         canvas.mpl_connect("button_press_event", self._on_click)
 
-    def draw(self, ax) -> None:
+    def draw(self, ax, samples=None) -> None:
         """Replay every annotation onto *ax*.  Call at the end of every
-        plot path."""
-        _ann.draw_all(ax, self.annotations)
+        plot path.
+
+        *samples*, a predicate ``(px, py) -> bool``, keeps only the
+        identified samples it accepts: a view drawing one panel per
+        group labels each sample on its own group's panel alone, while
+        lines, arrows and text go on every panel."""
+        items = self.annotations
+        if samples is not None:
+            items = [a for a in items
+                     if not isinstance(a, _ann.SampleAnnotation)
+                     or samples(a.px, a.py)]
+        _ann.draw_all(ax, items)
 
     @property
     def annotations(self) -> list:
@@ -190,6 +202,10 @@ class AnnotationController:
     def _on_click(self, event) -> None:
         if event.inaxes is None or not self.enabled:
             return
+        # The panel clicked, for a sample resolver that must know which
+        # one -- on a figure of a panel per group, a click picks among
+        # that group's samples alone.
+        self.clicked_axes = event.inaxes
         # Modifier+left-click belongs to cross-view brushing (see
         # birds/views/brushing.py) — never treat it as an annotation.
         from .brushing import is_select_click
