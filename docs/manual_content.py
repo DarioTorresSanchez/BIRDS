@@ -707,17 +707,22 @@ SECTIONS = [
          "and a chondrite-reference selector live at the top of the "
          "window. Eight tabs hold the results:"},
         {"type": "bullet", "items": [
-            "Descriptive — count, mean, std, percentiles, median, MAD, "
-            "%RSD, skewness and kurtosis for every numeric column, and "
-            "for every trace ratio, alteration index and anomaly of the "
-            "two per-sample tabs.",
-            "By group — the same statistics broken down by your "
-            "grouping column(s), ratios and anomalies included.",
+            "Descriptive — count, mean, std, minimum, percentiles, "
+            "maximum, median, MAD, %RSD, skewness and kurtosis for every "
+            "numeric column, and for every trace ratio, alteration index "
+            "and anomaly of the two per-sample tabs, the normalised "
+            "concentrations and the CIPW norm (below).",
+            "By group — count, mean, std, median, minimum and maximum "
+            "of the same parameters, broken down by your grouping "
+            "column(s).",
             "Paper table — a publication-ready mean ± 1SD (n) per group, "
             "with the Mg# at the foot of the major elements and each "
             "adjusted oxide beside the analysed one. The trace ratios, "
-            "alteration indices and anomalies are listed under their "
-            "own headings, unticked, to add as needed.",
+            "alteration indices, anomalies, normalised concentrations "
+            "and normative minerals are listed under their own "
+            "headings, unticked, to add as needed. Range [min–max] adds "
+            "each group's minimum and maximum after the mean, quoted to "
+            "its decimals.",
             "Anomalies & ratios — Eu/Eu*, Ce/Ce*, Pr/Pr*, Gd/Gd*, "
             "Dy/Dy*, Y/Y*, Y/Ho (raw), the primitive-mantle Ta/Ta*, "
             "Nb/Nb* and Ti/Ti*, Verma's Nb/Nb* and Ta/Ta*, and the "
@@ -742,6 +747,16 @@ SECTIONS = [
             "tree and computed per sample. See below.",
             "Plots — the figures that go with the tables.",
         ]},
+        {"type": "p", "text":
+         "Besides the analysed concentrations, the summary tables "
+         "cover the normalised ones and the norm: La_N … Lu_N and "
+         "Y_N, the REE against the chondrite picked at the top of the "
+         "window (the one the anomalies use); Cs_PM … Lu_PM, the "
+         "incompatible elements against the primitive mantle of "
+         "McDonough & Sun (1995), with K, P and Ti from their oxides "
+         "as the spider diagrams take them; and the CIPW normative "
+         "minerals (norm_Q, norm_Or, …, wt %) of the majors the "
+         "switch selects, leaving out a mineral no sample carries."},
         {"type": "p", "text":
          "Mg#, Mg#_FeOt and, once the majors are adjusted, Mg#_adj are "
          "summarised like any oxide in the Descriptive, By group and "

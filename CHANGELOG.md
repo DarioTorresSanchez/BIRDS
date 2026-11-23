@@ -17,6 +17,34 @@ including what is still unverified.
 
 ## [Unreleased]
 
+### Added
+
+- **The minimum and maximum of every parameter in Statistics**
+  (requested by Darío). By group gives min and max beside count, mean,
+  sd and median; the Paper table can add each group's [min–max] after
+  the mean (Range [min–max]); and the summary tables cover two more
+  families of parameters: the normalised concentrations — La_N … Lu_N
+  and Y_N against the anomaly chondrite, Cs_PM … Lu_PM against the
+  primitive mantle of McDonough & Sun (1995), K, P and Ti from their
+  oxides — and the CIPW normative minerals of the majors the switch
+  selects.
+
+### Fixed
+
+- **A session saved on the Mac would not open on Windows** (reported
+  by Darío): "'utf-8' codec can't decode byte…". pyarrow, which writes
+  and reads the sessions' Parquet tables, was not a declared
+  dependency: the Mac had it, the Windows and Linux installers did
+  not, and read the Parquet as CSV. It is a dependency now; a Parquet
+  table an install cannot read says why instead; and the self-test
+  fails a build that cannot write Parquet.
+- **The colour picker took the group's colour as its background on
+  Windows** (reported by Darío). The colour swatch's style sheet had
+  no selector and the picker opened as its child, so Qt's own picker —
+  the one Windows shows — inherited it. The style is scoped to the
+  swatch, the picker is the window's child, and Edit plot and the
+  reservoir editor share one swatch button.
+
 ## [0.1.0b4] – 2026-10-30
 
 The fourth beta: a symbol size for each group, the anomalies as

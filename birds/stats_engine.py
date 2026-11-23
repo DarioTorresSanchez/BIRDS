@@ -18,8 +18,10 @@ from scipy import stats as _scipy_stats
 
 from .normalizations import (
     MULTIELEMENT_NORMS,
+    MULTIELEMENT_ORDER,
     OXIDE_TO_ELEMENT_PPM,
     REE_CHONDRITES,
+    REE_ORDER_WITH_Y,
     TIO2_WT_TO_TI_PPM,
     get_normaliser as _get_normaliser,
 )
@@ -138,8 +140,55 @@ def compute_descriptive_by_group(
     label.name = "Group"
 
     groups = numeric.groupby(label, dropna=True)
-    summary = groups.agg(["count", "mean", "std", "median"])
+    summary = groups.agg(["count", "mean", "std", "median", "min", "max"])
     return summary.round(4)
+
+
+# ---------------------------------------------------------------------------
+# Normalised concentrations, sample by sample
+# ---------------------------------------------------------------------------
+
+#: The suffixes of the normalised concentrations: the REE (and Y) against
+#: a chondrite, as the REE spider plots them, and the incompatible
+#: elements against the primitive mantle, as the multi-element spider
+#: and the PM anomalies (Nb/Nb*, Ti/Ti*...) take them.
+CHONDRITE_SUFFIX = "_N"
+PRIMITIVE_MANTLE_SUFFIX = "_PM"
+PRIMITIVE_MANTLE_NAME = "Primitive Mantle (McDonough & Sun 1995)"
+
+
+def compute_normalised(df: pd.DataFrame, reference: Mapping[str, float],
+                       elements: Iterable[str], suffix: str
+                       ) -> pd.DataFrame:
+    """Each of *elements* in *df* divided by its value in *reference*,
+    as ``<element><suffix>``.  K, P and Ti come from their oxides where
+    the data have no column of their own, as the spider diagrams take
+    them.  An element the data or the reference lack is left out."""
+    out = {}
+    for element in elements:
+        ref = reference.get(element)
+        values = _element_ppm(df, element)
+        if not ref or values is None or not values.notna().any():
+            continue
+        out[f"{element}{suffix}"] = values / ref
+    return pd.DataFrame(out, index=df.index)
+
+
+def compute_chondrite_normalised(df: pd.DataFrame,
+                                 normaliser_name: Optional[str] = None
+                                 ) -> pd.DataFrame:
+    """La_N ... Lu_N and Y_N against the chondrite *normaliser_name* --
+    the one the anomalies use -- or the first chondrite."""
+    name = normaliser_name or available_normalisers()[0]
+    return compute_normalised(df, REE_CHONDRITES[name], REE_ORDER_WITH_Y,
+                              CHONDRITE_SUFFIX)
+
+
+def compute_pm_normalised(df: pd.DataFrame) -> pd.DataFrame:
+    """Cs_PM ... Lu_PM, in the multi-element order, against the
+    primitive mantle of McDonough & Sun (1995)."""
+    return compute_normalised(df, _PRIMITIVE_MANTLE, MULTIELEMENT_ORDER,
+                              PRIMITIVE_MANTLE_SUFFIX)
 
 
 # ---------------------------------------------------------------------------
@@ -160,6 +209,15 @@ def _decimals_for(value: float, sig: int) -> int:
         return 2
     exponent = int(np.floor(np.log10(abs(value))))
     return max(0, sig - 1 - exponent)
+
+
+def _cell_decimals(mean: float, sd: float, n: int,
+                   sd_sig: int = 2, fallback_sig: int = 3) -> int:
+    """The decimal places a ``mean ± sd`` cell is quoted to, so that a
+    range in the same cell is quoted alike."""
+    if n == 1 or sd is None or not np.isfinite(sd) or sd == 0:
+        return _decimals_for(mean, fallback_sig)
+    return _decimals_for(_sig_round(sd, sd_sig), sd_sig)
 
 
 def format_mean_sd(mean: float, sd: float, n: int,
@@ -206,6 +264,7 @@ def compute_paper_table(
     variables: Optional[List[str]] = None,
     group_order: Optional[List[str]] = None,
     sd_sig: int = 2,
+    show_range: bool = False,
 ) -> pd.DataFrame:
     """Build a publication-ready ``mean ± 1σ (n)`` summary table.
 
@@ -222,6 +281,9 @@ def compute_paper_table(
       column in *df*.
     * *group_order* — order the columns (usually the user's group order
       from Edit plot); unknown labels are appended alphabetically.
+
+    * *show_range* — add the group's ``[min–max]`` after the mean, quoted
+      to the mean's decimals.
 
     ``n`` is the count of **finite** values for that variable in that
     group, which is what a reader needs — it can legitimately differ
@@ -261,6 +323,12 @@ def compute_paper_table(
                 float(series.std(ddof=1)) if len(series) > 1 else np.nan,
                 len(series), sd_sig=sd_sig,
             )
+            if show_range and len(series) > 1:
+                dec = _cell_decimals(float(series.mean()),
+                                     float(series.std(ddof=1)),
+                                     len(series), sd_sig=sd_sig)
+                cell = (f"{cell} [{series.min():.{dec}f}–"
+                        f"{series.max():.{dec}f}]")
             # Only annotate n when this variable was measured on fewer
             # samples than the group holds — otherwise the header n row
             # already says it and repeating it clutters the table.

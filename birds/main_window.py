@@ -983,6 +983,7 @@ class BirdsMainWindow(QMainWindow):
                     group_columns=self.style.group_columns or [],
                     variables=variables,
                     group_order=order or None,
+                    show_range=self.statistics.paper_range_chk.isChecked(),
                 )
                 if not paper.empty:
                     sections["Paper table (mean ± 1SD)"] = paper

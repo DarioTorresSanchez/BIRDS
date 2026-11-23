@@ -28,14 +28,17 @@ from PySide6.QtWidgets import (
 )
 
 from ..plot_style import legend_columns
+from ..cipw import compute_cipw
 from ..stats_engine import (
     ALTERATION_DESCRIPTIONS,
     available_normalisers,
     compute_anomalies_extended,
+    compute_chondrite_normalised,
     compute_correlation_matrix,
     compute_descriptive_by_group,
     compute_descriptive_full,
     compute_paper_table,
+    compute_pm_normalised,
     compute_ratios,
     paper_table_to_latex,
     paper_table_to_markdown,
@@ -151,15 +154,22 @@ def _categorise(column: str, kinds: Optional[dict] = None) -> str:
 RATIOS_KIND = "Trace-element ratios"
 ALTERATION_KIND = "Alteration indices"
 ANOMALIES_KIND = "Anomalies"
+CHONDRITE_KIND = "Chondrite-normalised REE"
+PRIMITIVE_MANTLE_KIND = "Primitive-mantle-normalised (McDonough & Sun 1995)"
+NORM_KIND = "CIPW norm (wt %)"
 #: The headings the calculated columns are listed under, in this order.
-CALCULATED_KINDS = (RATIOS_KIND, ALTERATION_KIND, ANOMALIES_KIND)
+CALCULATED_KINDS = (RATIOS_KIND, ALTERATION_KIND, ANOMALIES_KIND,
+                    CHONDRITE_KIND, PRIMITIVE_MANTLE_KIND, NORM_KIND)
 
 
 def calculated_columns(df: pd.DataFrame, ratios: Optional[pd.DataFrame],
-                       anomalies: Optional[pd.DataFrame]
+                       anomalies: Optional[pd.DataFrame],
+                       others: Optional[dict] = None,
                        ) -> "tuple[pd.DataFrame, dict[str, str]]":
     """The ratios and anomalies tables as columns to set beside *df*,
-    and the kind of each (``CALCULATED_KINDS``).
+    and the kind of each (``CALCULATED_KINDS``).  *others* maps a kind
+    to a table of more of them: the normalised concentrations and the
+    CIPW norm.
 
     The ratios table's Mg# is left out -- *df* has it from the derived
     variables -- and so is any column *df* already holds under the same
@@ -177,6 +187,11 @@ def calculated_columns(df: pd.DataFrame, ratios: Optional[pd.DataFrame],
         parts.append(anomalies)
         for c in anomalies.columns:
             kinds.setdefault(c, ANOMALIES_KIND)
+    for kind, table in (others or {}).items():
+        if table is not None and not table.empty:
+            parts.append(table)
+            for c in table.columns:
+                kinds.setdefault(c, kind)
     if not parts:
         return pd.DataFrame(index=df.index), {}
     extra = pd.concat(parts, axis=1)
@@ -297,6 +312,7 @@ class StatisticsView(QWidget):
         self._by_group = pd.DataFrame()
         self._anomalies = pd.DataFrame()
         self._ratios = pd.DataFrame()
+        self._more: dict = {}
         self._correlation = pd.DataFrame()
         self._tectonic = pd.DataFrame()
         # Which summarised columns are calculated, and of what kind.
@@ -472,6 +488,13 @@ class StatisticsView(QWidget):
         self.paper_table = self._make_table()
         rl.addWidget(self.paper_table, stretch=1)
 
+        self.paper_range_chk = QCheckBox("Range [min–max]")
+        self.paper_range_chk.setToolTip(
+            "Add each group's minimum and maximum after the mean, as "
+            "[min–max], quoted to the mean's decimals.")
+        self.paper_range_chk.toggled.connect(self._update_paper_table)
+        rl.addWidget(self.paper_range_chk)
+
         export_row = QHBoxLayout()
         export_row.setSpacing(6)
         export_row.addWidget(QLabel("Copy / save as:"))
@@ -590,9 +613,32 @@ class StatisticsView(QWidget):
             ratios = self.ratio_frame()
         if anomalies is None:
             anomalies = self.anomaly_frame(normaliser_name)
-        extra, self._calculated_kinds = calculated_columns(df, ratios,
-                                                           anomalies)
+        extra, self._calculated_kinds = calculated_columns(
+            df, ratios, anomalies, self.more_frames(normaliser_name))
         return pd.concat([df, extra], axis=1) if not extra.empty else df
+
+    def more_frames(self, normaliser_name: Optional[str] = None) -> dict:
+        """The normalised concentrations and the CIPW norm, per sample,
+        by kind: the REE against the chondrite the anomalies use, the
+        incompatible elements against the primitive mantle the PM
+        anomalies use, and the norm of the majors the adjusted switch
+        selects -- a mineral no sample carries is left out."""
+        majors = self.data.majors_df()
+        if majors is None or majors.empty:
+            return {}
+        try:
+            norm = compute_cipw(majors)
+        except Exception:                                 # noqa: BLE001
+            norm = pd.DataFrame(index=majors.index)
+        norm = norm[[c for c in norm.columns if str(c).startswith("norm_")
+                     and pd.api.types.is_numeric_dtype(norm[c])
+                     and norm[c].fillna(0).ne(0).any()]]
+        return {
+            CHONDRITE_KIND: compute_chondrite_normalised(majors,
+                                                         normaliser_name),
+            PRIMITIVE_MANTLE_KIND: compute_pm_normalised(majors),
+            NORM_KIND: norm,
+        }
 
     def _with_calculated(self) -> Optional[pd.DataFrame]:
         """The dataset as the correlation matrix and the Plots tab read
@@ -602,7 +648,7 @@ class StatisticsView(QWidget):
         if df is None or df.empty:
             return df
         extra, _kinds = calculated_columns(df, self._ratios,
-                                           self._anomalies)
+                                           self._anomalies, self._more)
         return pd.concat([df, extra], axis=1) if not extra.empty else df
 
     def _stats_frame(self) -> Optional[pd.DataFrame]:
@@ -654,6 +700,7 @@ class StatisticsView(QWidget):
             group_columns=group_cols,
             variables=self._paper_checked_variables() or None,
             group_order=order or None,
+            show_range=self.paper_range_chk.isChecked(),
         )
         self._fill_table(self.paper_table, self._paper)
 
@@ -1624,6 +1671,7 @@ class StatisticsView(QWidget):
         norm_name = self.norm_combo.currentData()
         self._anomalies = self.anomaly_frame(norm_name)
         self._ratios = self.ratio_frame()
+        self._more = self.more_frames(norm_name)
         # Mg# is summarised like any oxide in the descriptive tables,
         # and the ratios and anomalies like any other column.
         stats_df = self.summary_frame(norm_name, ratios=self._ratios,

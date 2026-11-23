@@ -163,7 +163,11 @@ def test_the_paper_table_offers_them_unticked(window):
     st = window.statistics
     headers = [st.paper_tree.topLevelItem(i).text(0)
                for i in range(st.paper_tree.topLevelItemCount())]
-    assert headers[2:] == list(CALCULATED_KINDS)
+    # Every kind the data give, in order -- the norm needs complete
+    # majors, which these data lack.
+    present = set(st._calculated_kinds.values())
+    assert headers[2:] == [k for k in CALCULATED_KINDS if k in present]
+    assert {RATIOS_KIND, ANOMALIES_KIND} <= present
     items = {it.text(0): it for it in st._iter_paper_items()}
     assert items["Nb/U"].checkState(0) == Qt.CheckState.Unchecked
     items["Nb/U"].setCheckState(0, Qt.CheckState.Checked)
