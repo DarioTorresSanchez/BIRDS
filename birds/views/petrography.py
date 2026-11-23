@@ -38,6 +38,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..i18n import tr
 from ..diagrams.registry import get_diagram
 from .base import header_html
 from ..diagrams.templates.base import AxisStyle, PlotOptions
@@ -272,7 +273,7 @@ class PetrographyView(QWidget):
             diagram.plot(self.canvas.figure, self._active_df(),
                           self.plot_style, options)
         except Exception as exc:                           # noqa: BLE001
-            self._empty_canvas(f"Plot error:\n{exc}")
+            self._empty_canvas(tr("Plot error:\n{exc}").format(exc=exc))
             return
         if self.canvas.figure.axes:
             self.annotation_ctl.draw(self.canvas.figure.axes[0])
@@ -296,7 +297,7 @@ class PetrographyView(QWidget):
         fig = self.canvas.figure
         fig.clear()
         ax = fig.add_subplot(111)
-        ax.text(0.5, 0.5, message, ha="center", va="center",
+        ax.text(0.5, 0.5, tr(message), ha="center", va="center",
                 color="#6c7388", fontsize=12, wrap=True)
         ax.axis("off")
         self.canvas.draw()

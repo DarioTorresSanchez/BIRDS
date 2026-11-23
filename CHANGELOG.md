@@ -19,6 +19,17 @@ including what is still unverified.
 
 ### Added
 
+- **The interface in Spanish** (requested by Darío, for users across
+  Latin America). Data → Language / Idioma → Español puts the menus,
+  buttons, labels, tips, dialogs, messages and the sample counter in
+  Spanish from the next start; Qt's own dialogs (OK, Cancel, the file
+  and colour pickers) follow. What the diagrams draw — titles, axis
+  labels, field names, citations — stays in English for the journals,
+  and the user's own column and group names are left as they are. A
+  session saved in one language opens in the other. The tests build
+  every view and dialog in Spanish and fail on any interface text left
+  in English, and the self-test checks that the build carries Qt's
+  Spanish.
 - **The minimum and maximum of every parameter in Statistics**
   (requested by Darío). By group gives min and max beside count, mean,
   sd and median; the Paper table can add each group's [min–max] after

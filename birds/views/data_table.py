@@ -56,6 +56,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..i18n import tr
+
 _BDL_BG = QColor("#FFF3D6")          # soft amber for <LD cells
 _BDL_FG = QColor("#8a6d1a")
 _CALC_BG = QColor("#E8F3EC")         # calculated columns: pale green
@@ -142,7 +144,8 @@ class NewColumnDialog(QDialog):
             self.warning.setText("Give the column a name.")
             return
         if name in self._existing:
-            self.warning.setText(f"'{name}' already exists in this sheet.")
+            self.warning.setText(tr("'{name}' already exists in this "
+                                    "sheet.").format(name=name))
             return
         self.accept()
 
@@ -627,14 +630,17 @@ class DataTableView(QWidget):
                 frame.to_excel(path, index=False, sheet_name=key[:31])
         except Exception as exc:                           # noqa: BLE001
             QMessageBox.critical(self, "Export table",
-                                 f"Could not save the table:\n{exc}")
+                                 tr("Could not save the table:\n{exc}"
+                                    ).format(exc=exc))
             return
         n_calc = (0 if self.model.calculated is None
                   else len(self.model.calculated.columns))
-        extra = f", {n_calc} of them calculated" if n_calc else ""
-        self.status_label.setText(
-            f"Exported {len(frame)} rows and {len(frame.columns)} columns"
-            f"{extra} to {path.name}.")
+        extra = (tr(", {n} of them calculated").format(n=n_calc)
+                 if n_calc else "")
+        self.status_label.setText(tr(
+            "Exported {rows} rows and {cols} columns{extra} to {name}."
+        ).format(rows=len(frame), cols=len(frame.columns), extra=extra,
+                 name=path.name))
 
     # ---------------------------------------------------------------- undo
     _SHEET_ATTR = {
@@ -700,7 +706,8 @@ class DataTableView(QWidget):
         snap = self._undo.pop()
         self._redo.append(self._capture(snap.label))
         self._restore(snap)
-        self.status_label.setText(f"Undid: {snap.label}")
+        self.status_label.setText(tr("Undid: {what}").format(
+            what=tr(snap.label)))
 
     def redo(self) -> None:
         if not self._redo:
@@ -708,7 +715,8 @@ class DataTableView(QWidget):
         snap = self._redo.pop()
         self._undo.append(self._capture(snap.label))
         self._restore(snap)
-        self.status_label.setText(f"Redid: {snap.label}")
+        self.status_label.setText(tr("Redid: {what}").format(
+            what=tr(snap.label)))
 
     def _update_undo_buttons(self) -> None:
         self.undo_btn.setEnabled(bool(self._undo))
@@ -744,8 +752,8 @@ class DataTableView(QWidget):
         self._mark_dirty()
         self.table.scrollToBottom()
         self.status_label.setText(
-            f"Row added — {len(new_df)} rows. Fill it in and re-render "
-            "(Ctrl+R).")
+            tr("Row added — {n} rows. Fill it in and re-render (Ctrl+R)."
+               ).format(n=len(new_df)))
 
     def delete_selected_rows(self) -> None:
         key = self._sheet_key()
@@ -795,8 +803,8 @@ class DataTableView(QWidget):
         self.refresh_from_data()
         self._mark_dirty()
         self.status_label.setText(
-            f"Column '{name}' added. Grouping columns are picked up by "
-            "Data → Edit plot.")
+            tr("Column '{name}' added. Grouping columns are picked up by "
+               "Data → Edit plot.").format(name=name))
 
     def delete_selected_columns(self) -> None:
         key = self._sheet_key()
@@ -885,11 +893,14 @@ class DataTableView(QWidget):
         mask = self.data.bdl_masks.get(key)
         if mask is not None:
             n_bdl = int(mask.to_numpy().sum())
-        parts = [f"{shown} of {total} rows shown",
-                 f"{len(df.columns)} columns"]
+        parts = [tr("{shown} of {total} rows shown").format(
+                     shown=shown, total=total),
+                 tr("{n} columns").format(n=len(df.columns))]
         calc = self.model.calculated
         if calc is not None and len(calc.columns):
-            parts.append(f"{len(calc.columns)} calculated (green)")
+            parts.append(tr("{n} calculated (green)").format(
+                n=len(calc.columns)))
         if n_bdl:
-            parts.append(f"{n_bdl} below-detection cells (amber)")
+            parts.append(tr("{n} below-detection cells (amber)").format(
+                n=n_bdl))
         self.status_label.setText("  ·  ".join(parts))

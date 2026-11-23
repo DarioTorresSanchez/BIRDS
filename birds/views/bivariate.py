@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..i18n import tr
 from ..plot_style import legend_columns
 from .. import annotations as _ann
 from ..diagrams.templates.base import (
@@ -617,7 +618,7 @@ class BivariateView(QWidget):
         fig = self.canvas.figure
         fig.clear()
         ax = fig.add_subplot(111)
-        ax.text(0.5, 0.5, message, ha="center", va="center",
+        ax.text(0.5, 0.5, tr(message), ha="center", va="center",
                 color="#6c7388", fontsize=12, wrap=True)
         ax.axis("off")
         self.canvas.draw()
@@ -899,11 +900,11 @@ class BivariateView(QWidget):
             evaluate(df, x_col)
             evaluate(df, y_col)
         except ExpressionError as exc:
-            self._empty_canvas(
-                f"Cannot evaluate axis expression:\n\n  {exc}\n\n"
+            self._empty_canvas(tr(
+                "Cannot evaluate axis expression:\n\n  {exc}\n\n"
                 "Allowed operators: + − * / **\n"
                 "Allowed functions: log, log10, ln, exp, sqrt, abs"
-            )
+            ).format(exc=exc))
             return
         x_label_override = ctrl.axis_grp.x_label_edit.text().strip() or None
         y_label_override = ctrl.axis_grp.y_label_edit.text().strip() or None

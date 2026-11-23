@@ -277,6 +277,20 @@ SECTIONS = [
          "and a burst of changes, such as holding a spin box, is drawn "
          "once. Update plot (Ctrl+R or F5) is still there to redraw the "
          "view on screen at any time."},
+        {"type": "h2", "text": "5.1  Interface language: English or Spanish"},
+        {"type": "p", "text":
+         "Data → Language / Idioma switches the interface between English "
+         "and Español. The choice is remembered and applies the next time "
+         "B.I.R.D.S starts: close it and open it again. In Spanish the "
+         "menus, buttons, labels, tips, dialogs, messages and the sample "
+         "counter are translated, and so are the program's own dialogs "
+         "(OK, Cancel, the file and colour pickers)."},
+        {"type": "note", "text":
+         "What the diagrams draw stays in English in either language — "
+         "titles, axis labels, field names and citations — since the "
+         "figures go to journals that publish in English. Your own column "
+         "and group names are never changed, and a session saved in one "
+         "language opens in the other."},
     ]),
 
     ("6. Loading your data", [

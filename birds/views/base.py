@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..i18n import tr
 from ._export_helpers import ask_export_path, save_figure
 from .plot_canvas import PlotCanvas
 
@@ -84,7 +85,7 @@ class DiagramView(QWidget):
         ax.text(
             0.5,
             0.5,
-            message,
+            tr(message),
             ha="center",
             va="center",
             fontsize=12,

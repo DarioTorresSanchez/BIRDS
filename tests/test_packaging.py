@@ -169,7 +169,9 @@ def test_every_mention_of_the_version_is_the_programs():
                      readme).group(1) == v
     assert f"The current version, {v}," in readme
     # The About box and the manual read it rather than repeat it.
-    assert "Version {__version__}" in read("birds/main_window.py")
+    about = read("birds/main_window.py")
+    assert "Version {version}" in about
+    assert "format(version=__version__)" in about
     sys.path.insert(0, str(ROOT / "docs"))
     import manual_content
     assert manual_content.VERSION == v

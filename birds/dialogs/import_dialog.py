@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
 
 from ..detection_limits import POLICIES, POLICY_LABELS, scan_and_convert
 from ..io_utils import list_excel_sheets, read_tabular
+from ..i18n import tr
 from ..views.background import Cancelled, reading_label, run_in_background
 
 
@@ -349,8 +350,8 @@ class ImportDialog(QDialog):
             except Exception as exc:                       # noqa: BLE001
                 QMessageBox.warning(
                     self, f"{label} sheet",
-                    f"Could not read '{sheet_name}': {exc}.\n"
-                    "Continuing without it.",
+                    tr("Could not read '{sheet}': {exc}.\nContinuing "
+                       "without it.").format(sheet=sheet_name, exc=exc),
                 )
                 continue
             extra = _clean_sheet(extra)

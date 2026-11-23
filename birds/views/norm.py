@@ -43,6 +43,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..i18n import tr
 from ..cipw import OUTPUT_MINERALS, compute_cipw, norm_gaps
 from ..diagrams.templates.base import get_groups
 from .plot_canvas import PlotCanvas
@@ -588,7 +589,7 @@ class NormView(QWidget):
             return
         QMessageBox.information(
             self, "Export complete",
-            f"CIPW report written to:\n{path}"
+            tr("CIPW report written to:\n{path}").format(path=path)
         )
 
     def _announce_new_columns(self) -> None:

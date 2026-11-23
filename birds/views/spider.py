@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..i18n import tr
 from ..plot_style import legend_columns
 from ..diagrams.templates.base import get_groups, resolve_column
 from ..normalizations import (
@@ -46,6 +47,7 @@ from .widgets import (
     GroupingGroup,
     LegendGroup,
     ReservoirGroup,
+    small_button,
 )
 from .deferral import defer_while_hidden
 
@@ -141,10 +143,8 @@ class _SpiderControls(QWidget):
             # All / None shortcut row
             row = QHBoxLayout()
             row.setSpacing(6)
-            self.elem_all_btn = QPushButton("All")
-            self.elem_all_btn.setMaximumWidth(50)
-            self.elem_none_btn = QPushButton("None")
-            self.elem_none_btn.setMaximumWidth(50)
+            self.elem_all_btn = small_button("All")
+            self.elem_none_btn = small_button("None")
             row.addWidget(self.elem_all_btn)
             row.addWidget(self.elem_none_btn)
             row.addStretch(1)
@@ -489,7 +489,7 @@ class SpiderView(QWidget):
         fig = self.canvas.figure
         fig.clear()
         ax = fig.add_subplot(111)
-        ax.text(0.5, 0.5, message, ha="center", va="center",
+        ax.text(0.5, 0.5, tr(message), ha="center", va="center",
                 color="#6c7388", fontsize=12, wrap=True)
         ax.axis("off")
         self.canvas.draw()
@@ -520,7 +520,7 @@ class SpiderView(QWidget):
             return
         norm_values = get_normaliser(norm_name)
         if norm_values is None:
-            self._empty_canvas(f"Reference '{norm_name}' not found.")
+            self._empty_canvas(tr("Reference '{name}' not found.").format(name=norm_name))
             return
 
         # Element order.  A Ni-Cu-PGE reference brings its own x-axis —

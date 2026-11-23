@@ -25,14 +25,25 @@ from PySide6.QtWidgets import (
     QTreeWidget,
 )
 
+from .i18n import tr
+
 
 # ---------------------------------------------------------------------------
 # Capture
 # ---------------------------------------------------------------------------
 
 def combo_state(c: QComboBox) -> dict:
-    """Capture a QComboBox's selection (text + index) and editable text."""
+    """Capture a QComboBox's selection (text + index), its data when the
+    entry carries any, and editable text.
+
+    The data is what a session restores first: the interface translates
+    an entry's text, not its data, so a session saved with the interface
+    in Spanish opens with it in English, and the other way round.
+    """
     out = {"text": c.currentText(), "index": c.currentIndex()}
+    data = c.currentData()
+    if isinstance(data, (str, int, float, bool)):
+        out["data"] = data
     if c.isEditable():
         out["editable_text"] = c.lineEdit().text()
     return out
@@ -86,10 +97,19 @@ def tree_checked(tree: QTreeWidget) -> list[str]:
 def restore_combo(c: QComboBox, state: Optional[dict]) -> None:
     if not state:
         return
+    if "data" in state:
+        idx = c.findData(state["data"])
+        if idx >= 0:
+            c.setCurrentIndex(idx)
+            return
     text = state.get("text") or state.get("editable_text") or ""
     if not text:
         return
+    # A session saved in English, opened with the interface in Spanish,
+    # names the entry by its English text.
     idx = c.findText(text)
+    if idx < 0:
+        idx = c.findText(tr(text))
     if idx >= 0:
         c.setCurrentIndex(idx)
     elif c.isEditable():

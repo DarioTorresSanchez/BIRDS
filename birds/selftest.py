@@ -4,8 +4,8 @@
 job through each part that leans on a compiled or late-loaded library
 -- a diagram, its export to every format Export plot offers, the
 kriging, a UTM and an MGRS conversion, the CIPW norm, a session round
-trip, an Excel file, the main window -- prints a line for each, and
-exits with 0 when all pass.
+trip, an Excel file, the Spanish interface, the main window -- prints
+a line for each, and exits with 0 when all pass.
 
 It exists for the packaged application: PyInstaller can leave out a
 library a package loads in an unusual way, and the program then fails
@@ -143,6 +143,30 @@ def _session_and_excel() -> str:
     return "saved and read back"
 
 
+def _spanish() -> str:
+    """The Spanish interface: the catalogue reaches the widgets, and Qt's
+    own Spanish -- the OK and Cancel of every dialog -- is in the build."""
+    from PySide6.QtWidgets import QApplication, QDialogButtonBox, QLabel
+
+    from . import i18n
+
+    app = QApplication.instance() or QApplication([])
+    i18n.install(app, "es")
+    try:
+        label = QLabel()
+        label.setText("Help")
+        box = QDialogButtonBox(QDialogButtonBox.StandardButton.Cancel)
+        cancel = box.button(QDialogButtonBox.StandardButton.Cancel).text()
+        if label.text() != "Ayuda":
+            raise ValueError(f"the catalogue gave {label.text()!r}")
+        if not i18n._qt_translators or cancel.replace("&", "") != "Cancelar":
+            raise ValueError("Qt's Spanish translation (qtbase_es.qm) "
+                             "is not in the build")
+    finally:
+        i18n.uninstall(app)
+    return "interface and Qt dialogs"
+
+
 def _window() -> str:
     from PySide6.QtWidgets import QApplication
 
@@ -162,6 +186,7 @@ CHECKS: List[Tuple[str, Callable[[], str]]] = [
     ("mgrs", _mgrs),
     ("cipw", _cipw),
     ("session + excel", _session_and_excel),
+    ("spanish", _spanish),
     ("main window", _window),
 ]
 

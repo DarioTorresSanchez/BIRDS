@@ -8,7 +8,7 @@ from typing import Optional
 
 import pandas as pd
 from PySide6.QtCore import QSettings, Qt, QTimer
-from PySide6.QtGui import QAction, QIcon, QKeySequence
+from PySide6.QtGui import QAction, QActionGroup, QIcon, QKeySequence
 from PySide6.QtWidgets import (
     QFileDialog,
     QMainWindow,
@@ -41,6 +41,8 @@ from .dialogs.import_dialog import ImportDialog
 from .dialogs.preprocess_dialog import PreprocessDialog
 from .dialogs.save_file_dialog import SaveStatisticsDialog
 from .cipw import compute_cipw
+from . import i18n
+from .i18n import tr
 from .per_sample import default_normaliser
 from .plot_style import PlotStyle
 from .preprocess import pre_process
@@ -496,6 +498,22 @@ class BirdsMainWindow(QMainWindow):
         act_shortcuts.triggered.connect(self.on_show_shortcuts)
         menu.addAction(act_shortcuts)
 
+        # Each language under its own name, so a user who cannot read the
+        # interface can still find theirs.
+        self.language_menu = menu.addMenu("Language / Idioma")
+        group = QActionGroup(self)
+        group.setExclusive(True)
+        self.language_actions = {}
+        for code, name in i18n.LANGUAGES.items():
+            act = QAction(name, self)
+            act.setCheckable(True)
+            act.setChecked(code == i18n.saved_language())
+            act.triggered.connect(
+                lambda _checked=False, c=code: self.on_language(c))
+            group.addAction(act)
+            self.language_menu.addAction(act)
+            self.language_actions[code] = act
+
         menu.addSeparator()
         act_exit = QAction("Exit", self)
         act_exit.setShortcut(QKeySequence.StandardKey.Quit)
@@ -645,17 +663,18 @@ class BirdsMainWindow(QMainWindow):
         self.data.bdl_limits = dlg.bdl_limits
         self.data.bdl_policy = dlg.bdl_policy
         n = len(dlg.dataframe)
-        parts = [f"{n} samples"]
+        parts = [tr("{n} samples").format(n=n)]
         if self.data.isotopes_df is not None:
-            parts.append(f"{len(self.data.isotopes_df)} isotope rows")
+            parts.append(tr("{n} isotope rows").format(
+                n=len(self.data.isotopes_df)))
         if self.data.petrography_df is not None:
-            parts.append(f"{len(self.data.petrography_df)} petrography rows")
+            parts.append(tr("{n} petrography rows").format(
+                n=len(self.data.petrography_df)))
         n_bdl = sum(int(m.to_numpy().sum()) for m in self.data.bdl_masks.values())
         if n_bdl:
-            parts.append(f"{n_bdl} below-detection values")
-        self.statusBar().showMessage(
-            f"Loaded {' · '.join(parts)} from {dlg.path.name}"
-        )
+            parts.append(tr("{n} below-detection values").format(n=n_bdl))
+        self.statusBar().showMessage(tr("Loaded {what} from {name}").format(
+            what=" · ".join(parts), name=dlg.path.name))
         self.on_dataset_replaced()
         self.mark_dirty()
 
@@ -718,7 +737,8 @@ class BirdsMainWindow(QMainWindow):
         except OSError as exc:
             QMessageBox.critical(self, "Save style preset", str(exc))
             return
-        self.statusBar().showMessage(f"Style preset saved: {path.name}")
+        self.statusBar().showMessage(
+            tr("Style preset saved: {name}").format(name=path.name))
 
     def on_load_style_preset(self) -> None:
         """Apply a saved .birdstyle to the running session."""
@@ -775,7 +795,9 @@ class BirdsMainWindow(QMainWindow):
                     pass
                 break
         self.mark_dirty()
-        self.statusBar().showMessage(f"Loaded style '{name}' — {summary}")
+        self.statusBar().showMessage(tr(
+            "Loaded style '{name}' — {summary}").format(name=name,
+                                                         summary=summary))
 
     def on_detection_limits(self) -> None:
         """Reassign the below-detection substitution policy in place."""
@@ -796,15 +818,17 @@ class BirdsMainWindow(QMainWindow):
                      self.spider, self.tectonic):
             view.update_plot()
         from .detection_limits import POLICY_LABELS
-        label = POLICY_LABELS.get(dlg.policy, dlg.policy)
+        label = tr(POLICY_LABELS.get(dlg.policy, dlg.policy))
         if dlg.n_changed:
-            self.statusBar().showMessage(
-                f"Reassigned {dlg.n_changed} below-detection value"
-                f"{'s' if dlg.n_changed != 1 else ''} — {label}.")
+            self.statusBar().showMessage(tr(
+                "Reassigned {n} below-detection values — {label}."
+                if dlg.n_changed != 1 else
+                "Reassigned {n} below-detection value — {label}."
+            ).format(n=dlg.n_changed, label=label))
         else:
-            self.statusBar().showMessage(
-                f"Detection-limit policy set to {label} "
-                "(no cell carried a reported limit).")
+            self.statusBar().showMessage(tr(
+                "Detection-limit policy set to {label} (no cell carried a "
+                "reported limit).").format(label=label))
         self.mark_dirty()
 
     def on_view_table(self) -> None:
@@ -833,11 +857,10 @@ class BirdsMainWindow(QMainWindow):
             current = self.stack.currentWidget()
             if hasattr(current, "update_plot"):
                 current.update_plot()
-            self.statusBar().showMessage(
-                f"Pre-processed {n} samples: adjusted majors added as "
-                f"SiO2_adj, TiO2_adj, …, and now used by the diagrams. The "
-                f"analysed values are kept."
-            )
+            self.statusBar().showMessage(tr(
+                "Pre-processed {n} samples: adjusted majors added as "
+                "SiO2_adj, TiO2_adj, …, and now used by the diagrams. The "
+                "analysed values are kept.").format(n=n))
             self.mark_dirty()
 
     def on_edit_plot(self) -> None:
@@ -867,12 +890,12 @@ class BirdsMainWindow(QMainWindow):
             # Rebuild the per-group checkbox lists across every view so
             # they reflect the new group names / count.
             self._wire_grouping_groups()
-            cols = ", ".join(self.style.group_columns) or "none"
-            self.statusBar().showMessage(
-                f"Plot style updated — {self.style.n_groups} groups "
-                f"(by: {cols}); point size {self.style.point_size:g}, "
-                f"α {self.style.alpha:.2f}"
-            )
+            cols = ", ".join(self.style.group_columns) or tr("none")
+            self.statusBar().showMessage(tr(
+                "Plot style updated — {n} groups (by: {cols}); point size "
+                "{size:g}, α {alpha:.2f}").format(
+                    n=self.style.n_groups, cols=cols,
+                    size=self.style.point_size, alpha=self.style.alpha))
             self.mark_dirty()
 
     def _union_columns_for_grouping(self):
@@ -1016,7 +1039,8 @@ class BirdsMainWindow(QMainWindow):
         except Exception as exc:  # noqa: BLE001
             QMessageBox.critical(self, "Save error", str(exc))
             return
-        self.statusBar().showMessage(f"Saved statistics output to {dlg.path}")
+        self.statusBar().showMessage(
+            tr("Saved statistics output to {path}").format(path=dlg.path))
 
     def on_export_plot(self) -> None:
         current = self.stack.currentWidget()
@@ -1061,9 +1085,9 @@ class BirdsMainWindow(QMainWindow):
             canvas.figure.set_size_inches(*original_size)
             canvas.draw()
         w_in, h_in = dlg.figure_size
-        self.statusBar().showMessage(
-            f"Exported plot to {dlg.path.name} "
-            f"({w_in * 25.4:.0f} × {h_in * 25.4:.0f} mm)")
+        self.statusBar().showMessage(tr(
+            "Exported plot to {name} ({w:.0f} × {h:.0f} mm)").format(
+                name=dlg.path.name, w=w_in * 25.4, h=h_in * 25.4))
 
     def on_copy_plot(self) -> None:
         """Put the active diagram on the clipboard as a bitmap.
@@ -1103,9 +1127,9 @@ class BirdsMainWindow(QMainWindow):
                 self, "Copy plot", "The figure could not be rasterised.")
             return
         QApplication.clipboard().setImage(image)
-        self.statusBar().showMessage(
-            f"Plot copied to the clipboard "
-            f"({image.width()} × {image.height()} px, 300 dpi).")
+        self.statusBar().showMessage(tr(
+            "Plot copied to the clipboard ({w} × {h} px, 300 dpi).").format(
+                w=image.width(), h=image.height()))
 
     def on_help(self) -> None:
         QMessageBox.about(
@@ -1113,14 +1137,28 @@ class BirdsMainWindow(QMainWindow):
             "About B.I.R.D.S",
             (
                 "<h3>B.I.R.D.S</h3>"
-                "<p>Broad Igneous Rocks — Diagrams &amp; Statistics</p>"
-                "<p>Implements classification, bivariate, spider and "
-                "multidimensional tectonic discrimination diagrams from "
-                "Rollinson &amp; Pease (2021), Pearce (2008), Verma and "
-                "co-authors (2006-2017) and Yang et al. (2019).</p>"
-                f"<p><i>Version {__version__}</i></p>"
+                + tr("<p>Broad Igneous Rocks — Diagrams &amp; Statistics</p>"
+                     "<p>Implements classification, bivariate, spider and "
+                     "multidimensional tectonic discrimination diagrams "
+                     "from Rollinson &amp; Pease (2021), Pearce (2008), "
+                     "Verma and co-authors (2006-2017) and Yang et al. "
+                     "(2019).</p><p><i>Version {version}</i></p>"
+                     ).format(version=__version__)
             ),
         )
+
+    def on_language(self, code: str) -> None:
+        """Remember the interface language; it applies from the next
+        start, when every window is built in it."""
+        if code == i18n.saved_language():
+            return
+        i18n.save_language(code)
+        name = i18n.LANGUAGES[code]
+        QMessageBox.information(
+            self, "Language / Idioma",
+            "The interface will be in {0} the next time you open "
+            "B.I.R.D.S.\n\nLa interfaz estará en {0} la próxima vez que "
+            "abras B.I.R.D.S.".format(name))
 
     def on_show_shortcuts(self) -> None:
         """Open a modeless dialog listing every keyboard shortcut."""
@@ -1155,15 +1193,15 @@ class BirdsMainWindow(QMainWindow):
         for section, items in shortcuts:
             rows.append(
                 f"<tr><td colspan='2' style='padding-top:10px;"
-                f"font-weight:600;color:#1c2237;'>{section}</td></tr>"
+                f"font-weight:600;color:#1c2237;'>{tr(section)}</td></tr>"
             )
             for label, keys in items:
                 rows.append(
-                    f"<tr><td style='padding:2px 16px 2px 12px;'>{label}</td>"
+                    f"<tr><td style='padding:2px 16px 2px 12px;'>{tr(label)}</td>"
                     f"<td style='padding:2px 0;font-family:monospace;"
                     f"color:#22416d;'>{keys}</td></tr>"
                 )
-        html = ("<h3 style='margin:0 0 8px 0;'>Keyboard shortcuts</h3>"
+        html = (f"<h3 style='margin:0 0 8px 0;'>{tr('Keyboard shortcuts')}</h3>"
                 "<table style='border-collapse:collapse;'>"
                 + "".join(rows) + "</table>")
         box = QMessageBox(self)
@@ -1446,8 +1484,9 @@ class BirdsMainWindow(QMainWindow):
             state = run_in_background(self, "Open session",
                                       reading_label(path), load_session, path)
         except Cancelled:
-            self.statusBar().showMessage(
-                f"Stopped waiting for {path.name}; nothing was changed.")
+            self.statusBar().showMessage(tr(
+                "Stopped waiting for {name}; nothing was changed.").format(
+                    name=path.name))
             return
         except SessionError as exc:
             QMessageBox.critical(self, "Open session", str(exc))
@@ -1456,7 +1495,8 @@ class BirdsMainWindow(QMainWindow):
         self._session_path = path
         self._remember_recent(path)
         self._refresh_window_title()
-        self.statusBar().showMessage(f"Opened session: {path.name}")
+        self.statusBar().showMessage(
+            tr("Opened session: {name}").format(name=path.name))
 
     def on_save_session(self) -> None:
         if self._session_path is None:
@@ -1485,8 +1525,8 @@ class BirdsMainWindow(QMainWindow):
         try:
             save_session(path, self._collect_session())
         except Exception as exc:
-            QMessageBox.critical(self, "Save session",
-                                 f"Could not save session:\n{exc}")
+            QMessageBox.critical(self, "Save session", tr(
+                "Could not save session:\n{exc}").format(exc=exc))
             return
         self.setWindowModified(False)
         self._refresh_window_title()
@@ -1495,7 +1535,8 @@ class BirdsMainWindow(QMainWindow):
         # delete the autosave so the recovery dialog does not appear
         # next launch.
         clear_autosave()
-        self.statusBar().showMessage(f"Session saved: {path.name}")
+        self.statusBar().showMessage(
+            tr("Session saved: {name}").format(name=path.name))
 
     # -------------------------- Dirty tracking ----------------------------
     def mark_dirty(self, *_args) -> None:
@@ -1615,7 +1656,8 @@ class BirdsMainWindow(QMainWindow):
             return True
         reply = QMessageBox.question(
             self, "Unsaved changes",
-            f"You have unsaved changes. Save before you {action}?",
+            tr("You have unsaved changes. Save before you {action}?"
+               ).format(action=tr(action)),
             QMessageBox.StandardButton.Save
             | QMessageBox.StandardButton.Discard
             | QMessageBox.StandardButton.Cancel,
@@ -1661,11 +1703,12 @@ class BirdsMainWindow(QMainWindow):
         except Exception as exc:
             self._log_autosave_failure("write", exc)
             self.statusBar().showMessage(
-                f"Auto-save failed: {exc}", 6000)
+                tr("Auto-save failed: {exc}").format(exc=exc), 6000)
             return
 
         self.statusBar().showMessage(
-            f"Auto-saved at {pd.Timestamp.now().strftime('%H:%M:%S')}",
+            tr("Auto-saved at {time}").format(
+                time=pd.Timestamp.now().strftime('%H:%M:%S')),
             4000,
         )
 
@@ -1717,7 +1760,8 @@ class BirdsMainWindow(QMainWindow):
             except Exception as exc:
                 QMessageBox.warning(
                     self, "Recover session",
-                    f"Could not recover the auto-saved session:\n{exc}",
+                    tr("Could not recover the auto-saved session:\n{exc}"
+                       ).format(exc=exc),
                 )
 
     # -------------------------- Recent sessions --------------------------

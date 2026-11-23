@@ -54,6 +54,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..i18n import tr
 from ..plot_style import legend_columns
 from ..diagrams.templates.base import draw_group, get_groups, resolve_column
 from ..isotope_fields import (
@@ -1178,7 +1179,8 @@ class IsotopesView(QWidget):
             self.annotation_ctl.draw(fig.axes[0])
         self.canvas.draw()
         self.summary_label.setText(
-            f"{plotted} of {len(df)} samples have both SiO₂ and {label}.")
+            tr("{plotted} of {total} samples have both SiO₂ and {label}."
+               ).format(plotted=plotted, total=len(df), label=label))
 
     # ------------------------------------------------------------ epsilon UI
     def compute_initials_dialog(self) -> None:
@@ -1248,7 +1250,7 @@ class IsotopesView(QWidget):
         fig = self.canvas.figure
         fig.clear()
         ax = fig.add_subplot(111)
-        ax.text(0.5, 0.5, message, ha="center", va="center",
+        ax.text(0.5, 0.5, tr(message), ha="center", va="center",
                 color="#6c7388", fontsize=11, wrap=True,
                 transform=ax.transAxes)
         ax.axis("off")

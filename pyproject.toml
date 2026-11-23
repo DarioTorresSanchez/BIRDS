@@ -65,6 +65,7 @@ packages = [
     "birds.diagrams",
     "birds.diagrams.templates",
     "birds.dialogs",
+    "birds.i18n",
     "birds.views",
 ]
 

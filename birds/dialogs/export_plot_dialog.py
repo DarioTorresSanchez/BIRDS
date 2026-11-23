@@ -5,6 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
+from ..i18n import tr
+
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -339,11 +341,12 @@ class ExportPlotDialog(QDialog):
         w_in = self.width_spin.value()
         h_in = self.height_spin.value()
         dpi = self.dpi_spin.value()
-        self.size_hint.setText(
-            f"Output: {w_in * MM_PER_INCH:.0f} × {h_in * MM_PER_INCH:.0f} mm "
-            f"({w_in:.2f} × {h_in:.2f} in) — "
-            f"{int(round(w_in * dpi))} × {int(round(h_in * dpi))} px at {dpi} dpi"
-        )
+        self.size_hint.setText(tr(
+            "Output: {mm_w:.0f} × {mm_h:.0f} mm ({w:.2f} × {h:.2f} in) — "
+            "{px_w} × {px_h} px at {dpi} dpi"
+        ).format(mm_w=w_in * MM_PER_INCH, mm_h=h_in * MM_PER_INCH, w=w_in,
+                 h=h_in, px_w=int(round(w_in * dpi)),
+                 px_h=int(round(h_in * dpi)), dpi=dpi))
 
     # -------------------------------------------------------------- helpers
     def _on_format_changed(self, _index: int) -> None:

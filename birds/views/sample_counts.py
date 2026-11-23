@@ -29,6 +29,8 @@ from typing import Optional
 
 import pandas as pd
 from PySide6.QtCore import Qt
+
+from ..i18n import tr
 from PySide6.QtWidgets import (
     QDialog, QHBoxLayout, QLabel, QListWidget, QPushButton, QVBoxLayout,
 )
@@ -67,31 +69,28 @@ class CountReport:
         turn it into a click that lists the samples.
         """
         if self.total == 0:
-            return "<span style='color:#6c7388;'>No data loaded.</span>"
-        parts = [self._link("plotted", f"<b>n = {self.plotted}</b> plotted",
-                            "#3a5a8a")]
-        if self.partial:
-            parts.append(self._link(
-                "partial", f"{self.partial} on some panels only", "#5a7a3a"))
-        if self.filtered:
-            parts.append(self._link(
-                "filtered", f"{self.filtered} filtered", "#8a6d1a"))
-        if self.hidden:
-            parts.append(self._link(
-                "hidden", f"{self.hidden} hidden", "#5b6478"))
-        if self.missing:
-            parts.append(self._link(
-                "missing", f"{self.missing} missing data", "#a04c2e"))
-        if self.offframe:
-            parts.append(self._link(
-                "offframe", f"{self.offframe} off the frame", "#7a4ea0"))
+            return ("<span style='color:#6c7388;'>"
+                    f"{tr('No data loaded.')}</span>")
+        parts = [self._link("plotted", tr("<b>n = {n}</b> plotted").format(
+            n=self.plotted), "#3a5a8a")]
+        for category, template, colour in (
+                ("partial", "{n} on some panels only", "#5a7a3a"),
+                ("filtered", "{n} filtered", "#8a6d1a"),
+                ("hidden", "{n} hidden", "#5b6478"),
+                ("missing", "{n} missing data", "#a04c2e"),
+                ("offframe", "{n} off the frame", "#7a4ea0")):
+            n = getattr(self, category)
+            if n:
+                parts.append(self._link(category,
+                                        tr(template).format(n=n), colour))
         body = "  ·  ".join(parts)
         if self.plotted == 0 and self.total:
-            body += ("  <span style='color:#a04c2e;'>— nothing to show; "
-                     "check the filters and required elements.</span>")
-        plural = "s" if self.total != 1 else ""
+            body += ("  <span style='color:#a04c2e;'>"
+                     + tr("— nothing to show; check the filters and "
+                          "required elements.") + "</span>")
+        of = "(of {n} samples)" if self.total != 1 else "(of {n} sample)"
         return (f"<span style='color:#5b6478;'>{body}"
-                f"  (of {self.total} sample{plural})</span>")
+                f"  {tr(of).format(n=self.total)}</span>")
 
     def _link(self, category: str, text: str, colour: str) -> str:
         """Wrap *text* in a link when we know the names behind it."""

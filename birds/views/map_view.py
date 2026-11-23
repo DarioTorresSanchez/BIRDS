@@ -58,6 +58,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..i18n import tr
 from ..plot_style import legend_columns
 from .. import coords as _coords
 from ..coords import km_per_degree_lat, km_per_degree_lon
@@ -1692,7 +1693,7 @@ class MapView(QWidget):
         ax.tick_params(axis="both", labelsize=8)
 
     def _empty(self, ax, message: str) -> None:
-        ax.text(0.5, 0.5, message, ha="center", va="center",
+        ax.text(0.5, 0.5, tr(message), ha="center", va="center",
                 color="#6c7388", fontsize=11, wrap=True,
                 transform=ax.transAxes)
         ax.axis("off")

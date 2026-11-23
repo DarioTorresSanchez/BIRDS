@@ -29,6 +29,7 @@ from PySide6.QtWidgets import (
 
 from ..plot_style import legend_columns
 from ..cipw import compute_cipw
+from ..i18n import tr
 from ..stats_engine import (
     ALTERATION_DESCRIPTIONS,
     available_normalisers,
@@ -727,7 +728,8 @@ class StatisticsView(QWidget):
         label = self.paper_fmt_combo.currentText()
         QMessageBox.information(
             self, "Paper table",
-            f"Table copied to the clipboard as {label}.")
+            tr("Table copied to the clipboard as {label}.").format(
+                label=label))
 
     def _save_paper_table(self) -> None:
         from PySide6.QtWidgets import QFileDialog, QMessageBox
@@ -756,7 +758,8 @@ class StatisticsView(QWidget):
             QMessageBox.critical(self, "Save paper table", str(exc))
             return
         QMessageBox.information(self, "Paper table",
-                                f"Saved to {path.name}.")
+                                tr("Saved to {name}.").format(
+                                    name=path.name))
 
     def _build_anomalies_tab(self) -> QWidget:
         """Anomalies table + a colour legend explaining the cell shading."""
@@ -1047,13 +1050,15 @@ class StatisticsView(QWidget):
                           split_by_group=self._is_checked("tect_split_chk")))
         n = self._tectonic.shape[1]
         skipped = len(keys) - n
-        msg = (f"{n} discriminator{'s' if n != 1 else ''} computed for "
-               f"{len(df)} sample{'s' if len(df) != 1 else ''}.")
+        msg = tr("{n} discriminators computed for {samples} samples."
+                 ).format(n=n, samples=len(df))
         if skipped:
-            msg += f"  •  {skipped} skipped (missing input columns)."
+            msg += tr("  •  {n} skipped (missing input columns).").format(
+                n=skipped)
         self.tect_summary.setText(msg)
         # Retitled by name: this used to land on the correlation tab.
-        self._set_tab_text("tectonic", f"Tectonic discrimination ({n})")
+        self._set_tab_text("tectonic",
+                           tr("Tectonic discrimination ({n})").format(n=n))
 
     # --------------------------------------------------- identity tables
     def _refill_identity_tables(self) -> None:
@@ -1378,7 +1383,7 @@ class StatisticsView(QWidget):
         except Exception as exc:  # noqa: BLE001
             fig.clear()
             ax = fig.add_subplot(111)
-            ax.text(0.5, 0.5, f"Plot error:\n{exc}",
+            ax.text(0.5, 0.5, tr("Plot error:\n{exc}").format(exc=exc),
                     ha="center", va="center", color="#b13a3a",
                     fontsize=10, wrap=True)
             ax.axis("off")
@@ -1710,17 +1715,20 @@ class StatisticsView(QWidget):
         cols = (
             getattr(self.plot_style, "group_columns", []) or []
         )
-        self._set_tab_text("descriptive",
-            f"Descriptive ({len(self._descriptive)} variables)")
+        self._set_tab_text("descriptive", tr(
+            "Descriptive ({n} variables)").format(n=len(self._descriptive)))
         self._set_tab_text("by_group",
-            f"By group ({len(self._by_group)} groups)"
-            + (f" – {', '.join(cols)}" if cols else " – set in Edit plot"))
+            tr("By group ({n} groups)").format(n=len(self._by_group))
+            + (f" – {', '.join(cols)}" if cols
+               else tr(" – set in Edit plot")))
         n_paper = max(len(getattr(self, "_paper", pd.DataFrame())) - 1, 0)
-        self._set_tab_text("paper", f"Paper table ({n_paper} variables)")
-        self._set_tab_text("anomalies",
-            f"Anomalies & ratios ({len(self._anomalies.columns)} indices)")
-        self._set_tab_text("ratios",
-            f"Trace ratios ({len(self._ratios.columns)} ratios)")
+        self._set_tab_text("paper", tr(
+            "Paper table ({n} variables)").format(n=n_paper))
+        self._set_tab_text("anomalies", tr(
+            "Anomalies & ratios ({n} indices)").format(
+                n=len(self._anomalies.columns)))
+        self._set_tab_text("ratios", tr("Trace ratios ({n} ratios)").format(
+            n=len(self._ratios.columns)))
 
         self.placeholder.setVisible(False)
         self.tabs.setVisible(True)
@@ -1879,10 +1887,10 @@ class StatisticsView(QWidget):
         if groups is not None:
             names = list(dict.fromkeys(groups.dropna().tolist()))
             if names:
-                combo.addItem(f"One matrix per group ({len(names)})",
+                combo.addItem(tr("One matrix per group ({n})").format(n=len(names)),
                               self._CORR_FACET)
                 for name in names:
-                    combo.addItem(f"Only: {name}", name)
+                    combo.addItem(tr("Only: {name}").format(name=name), name)
         index = combo.findData(previous)
         combo.setCurrentIndex(index if index >= 0 else 0)
         combo.blockSignals(False)
@@ -1924,9 +1932,9 @@ class StatisticsView(QWidget):
                              else pd.DataFrame())
         self._draw_correlation_heatmap()
         n = len(self._correlation.columns)
-        caption = f"Correlation ({n}×{n})"
+        caption = tr("Correlation ({n}×{n})").format(n=n)
         if len(self._correlations) > 1:
-            caption += f" × {len(self._correlations)} groups"
+            caption += tr(" × {n} groups").format(n=len(self._correlations))
         self._set_tab_text("correlation", caption)
 
     def _draw_correlation_heatmap(self) -> None:

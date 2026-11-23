@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..i18n import tr
 from ..composition import filter_by_composition, filter_by_rock_type
 from ..diagrams.catalog import TECTONIC_PLUTONIC, TECTONIC_VOLCANIC
 from ..diagrams.registry import get_diagram, has_diagram
@@ -34,6 +35,12 @@ from .widgets import (
     LegendGroup,
 )
 from .deferral import defer_while_hidden
+
+
+def _composition_label(target: str) -> str:
+    """A diagram's SiO₂ calibration ("basic+ultrabasic") as shown in the
+    status line, each part in the interface language."""
+    return " + ".join(tr(part) for part in target.split("+"))
 
 
 class TectonicView(QWidget):
@@ -288,7 +295,7 @@ class TectonicView(QWidget):
         try:
             diagram.plot(self.canvas.figure, df_to_plot, self.plot_style, options)
         except Exception as exc:  # noqa: BLE001
-            self._empty_canvas(f"Plot error:\n{exc}")
+            self._empty_canvas(tr("Plot error:\n{exc}").format(exc=exc))
             return
         # Replay annotations on the primary axis if any was created.
         if self.canvas.figure.axes:
@@ -404,7 +411,7 @@ class TectonicView(QWidget):
         fig = self.canvas.figure
         fig.clear()
         ax = fig.add_subplot(111)
-        ax.text(0.5, 0.5, message, ha="center", va="center",
+        ax.text(0.5, 0.5, tr(message), ha="center", va="center",
                 color="#6c7388", fontsize=12, wrap=True)
         ax.axis("off")
         self.canvas.draw()
@@ -429,17 +436,15 @@ class TectonicView(QWidget):
         # No filter on this diagram → universal (UBIA, classification, …)
         if target is None:
             self.composition_status.setText(
-                f"Not active — '{diagram.__class__.__name__}' has no "
-                "SiO₂ filter."
-            )
+                "Not active — current diagram has no SiO₂ filter.")
             return df
 
         # User turned it off → pass everything but tell them.
         if not self.composition_filter_chk.isChecked():
-            self.composition_status.setText(
-                f"<b>Filter disabled.</b> Target was: {target}.  "
+            self.composition_status.setText(tr(
+                "<b>Filter disabled.</b> Target was: {target}.  "
                 "Untick 'Auto-filter' above to ignore SiO₂ range."
-            )
+            ).format(target=_composition_label(target)))
             self.composition_status.setTextFormat(Qt.TextFormat.RichText)
             return df
 
@@ -459,18 +464,17 @@ class TectonicView(QWidget):
             )
             self.composition_status.setTextFormat(Qt.TextFormat.RichText)
             return df
-        src_label = ("SiO₂ (adjusted)" if src == "adj"
-                     else "SiO₂ (raw — run Pre-process for better fit)")
+        src_label = tr("SiO₂ (adjusted)" if src == "adj"
+                       else "SiO₂ (raw — run Pre-process for better fit)")
         kept, dropped = info["kept"], info["dropped"]
-        target_lbl = target.replace("+", " + ")
         # The SiO₂ range string contains literal '<' which Qt rich-text
         # would treat as a tag opener — escape it before injecting.
         rng_html = rng.replace("<", "&lt;").replace(">", "&gt;")
-        self.composition_status.setText(
-            f"<b>Filter:</b> {target_lbl} ({rng_html}) — "
-            f"<b>{kept}</b> kept, <b>{dropped}</b> dropped.  "
-            f"Using {src_label}."
-        )
+        self.composition_status.setText(tr(
+            "<b>Filter:</b> {target} ({range}) — <b>{kept}</b> kept, "
+            "<b>{dropped}</b> dropped.  Using {source}."
+        ).format(target=_composition_label(target), range=rng_html,
+                 kept=kept, dropped=dropped, source=src_label))
         self.composition_status.setTextFormat(Qt.TextFormat.RichText)
         return filtered
 
@@ -495,12 +499,14 @@ class TectonicView(QWidget):
             self.rock_type_status.setTextFormat(Qt.TextFormat.RichText)
             return df
         kept, dropped, blank = info["kept"], info["dropped"], info["blank"]
-        blank_note = (f" ({blank} blank kept)" if blank else "")
-        self.rock_type_status.setText(
-            f"<b>Rock_Type:</b> {self._family.capitalize()} — "
-            f"<b>{kept}</b> kept, <b>{dropped}</b> dropped"
-            f"{blank_note}.  Column: {info['source']}."
-        )
+        blank_note = (tr(" ({blank} blank kept)").format(blank=blank)
+                      if blank else "")
+        self.rock_type_status.setText(tr(
+            "<b>Rock_Type:</b> {family} — <b>{kept}</b> kept, "
+            "<b>{dropped}</b> dropped{blank_note}.  Column: {column}."
+        ).format(family=tr(self._family.capitalize()), kept=kept,
+                 dropped=dropped, blank_note=blank_note,
+                 column=info["source"]))
         self.rock_type_status.setTextFormat(Qt.TextFormat.RichText)
         return filtered
 

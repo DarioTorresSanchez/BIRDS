@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..i18n import tr
 from ..composition import filter_by_rock_type
 from ..diagrams.catalog import CLASSIFICATION_PLUTONIC, CLASSIFICATION_VOLCANIC
 from ..diagrams.registry import get_diagram
@@ -309,7 +310,7 @@ class ClassificationView(QWidget):
         except Exception as exc:  # noqa: BLE001
             self.canvas.figure.clear()
             ax = self.canvas.figure.add_subplot(111)
-            ax.text(0.5, 0.5, f"Plot error:\n{exc}", ha="center", va="center",
+            ax.text(0.5, 0.5, tr("Plot error:\n{exc}").format(exc=exc), ha="center", va="center",
                     color="#b13a3a", fontsize=10, wrap=True)
             ax.axis("off")
         # Replay user annotations on the primary axis.
@@ -390,12 +391,14 @@ class ClassificationView(QWidget):
             self.rock_type_status.setTextFormat(Qt.TextFormat.RichText)
             return df
         kept, dropped, blank = info["kept"], info["dropped"], info["blank"]
-        blank_note = (f" ({blank} blank kept)" if blank else "")
-        self.rock_type_status.setText(
-            f"<b>{self._family.capitalize()}</b> samples — "
-            f"<b>{kept}</b> kept, <b>{dropped}</b> dropped"
-            f"{blank_note}.  Column: {info['source']}."
-        )
+        blank_note = (tr(" ({blank} blank kept)").format(blank=blank)
+                      if blank else "")
+        self.rock_type_status.setText(tr(
+            "<b>{family}</b> samples — <b>{kept}</b> kept, "
+            "<b>{dropped}</b> dropped{blank_note}.  Column: {column}."
+        ).format(family=tr(self._family.capitalize()), kept=kept,
+                 dropped=dropped, blank_note=blank_note,
+                 column=info["source"]))
         self.rock_type_status.setTextFormat(Qt.TextFormat.RichText)
         return filtered
 

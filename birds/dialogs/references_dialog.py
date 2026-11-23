@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..references import all_references, total_count
+from ..i18n import tr
 
 
 class ReferencesDialog(QDialog):
@@ -39,8 +40,8 @@ class ReferencesDialog(QDialog):
         outer.addWidget(title)
 
         subtitle = QLabel(
-            f"{total_count()} entries, organised by category. "
-            "Use Copy or Export to extract them for a manuscript."
+            tr("{n} entries, organised by category. Use Copy or Export "
+               "to extract them for a manuscript.").format(n=total_count())
         )
         subtitle.setStyleSheet("color: #5b6478;")
         subtitle.setWordWrap(True)

@@ -9,6 +9,7 @@ from pathlib import Path
 
 from PySide6.QtCore import qInstallMessageHandler, QtMsgType
 
+from birds import i18n
 from birds.app import BirdsApplication
 from birds.main_window import BirdsMainWindow
 
@@ -132,6 +133,8 @@ def main() -> int:
     app.setApplicationName("B.I.R.D.S")
     app.setOrganizationName("B.I.R.D.S")
     app.setApplicationDisplayName("B.I.R.D.S")
+    # The language picked in Data → Language, before any window is built.
+    i18n.install(app)
 
     window = BirdsMainWindow()
     window.show()

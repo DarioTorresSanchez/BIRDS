@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..detection_limits import POLICIES, POLICY_LABELS, reapply_policy
+from ..i18n import tr
 
 _SHEET_TITLES = {
     "main": "Data",
@@ -94,18 +95,20 @@ class DetectionLimitsDialog(QDialog):
             lim = limits.get(key)
             with_limit = 0 if lim is None else int(lim.notna().to_numpy().sum())
             textual = max(flagged - with_limit, 0)
-            title = _SHEET_TITLES.get(key, key)
-            rows.append(
-                f"<li><b>{title}</b> — {flagged} flagged "
-                f"({with_limit} with a reported limit, "
-                f"{textual} textual)</li>")
+            title = tr(_SHEET_TITLES.get(key, key))
+            rows.append("<li>" + tr(
+                "<b>{sheet}</b> — {flagged} flagged ({limit} with a "
+                "reported limit, {textual} textual)").format(
+                    sheet=title, flagged=flagged, limit=with_limit,
+                    textual=textual) + "</li>")
         if not rows:
             return ("<b>No below-detection values were found</b> in this "
                     "dataset, so there is nothing to reassign.")
         current = POLICY_LABELS.get(
             getattr(self.data, "bdl_policy", "half"), "—")
-        return (f"Currently applied: <b>{current}</b><ul>"
-                + "".join(rows) + "</ul>")
+        return (tr("Currently applied: <b>{policy}</b>").format(
+                    policy=tr(current))
+                + "<ul>" + "".join(rows) + "</ul>")
 
     def _apply(self) -> None:
         policy = self.policy_combo.currentData() or "half"

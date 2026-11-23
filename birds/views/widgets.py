@@ -26,7 +26,17 @@ from PySide6.QtWidgets import (
 )
 
 from ..diagrams.templates.base import AxisStyle, LegendStyle
+from ..i18n import tr
 from ..reservoirs import RESERVOIR_CATEGORIES
+
+
+def small_button(text: str, width: int = 50) -> QPushButton:
+    """A narrow button -- All / None above a list -- *width* wide, or as
+    wide as its text needs in the interface language ("Ninguno")."""
+    button = QPushButton(tr(text))
+    needed = button.fontMetrics().horizontalAdvance(button.text()) + 24
+    button.setMaximumWidth(max(width, needed))
+    return button
 
 
 # Annotation tool keys exchanged with the bivariate view.
@@ -266,10 +276,8 @@ class GroupingGroup(QGroupBox):
         select_row_l = QHBoxLayout(self._select_row)
         select_row_l.setContentsMargins(0, 0, 0, 0)
         select_row_l.setSpacing(6)
-        self._all_btn = QPushButton("All")
-        self._all_btn.setMaximumWidth(50)
-        self._none_btn = QPushButton("None")
-        self._none_btn.setMaximumWidth(50)
+        self._all_btn = small_button("All")
+        self._none_btn = small_button("None")
         select_row_l.addWidget(self._all_btn)
         select_row_l.addWidget(self._none_btn)
         select_row_l.addStretch(1)

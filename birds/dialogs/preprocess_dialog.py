@@ -29,6 +29,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..i18n import tr
 from ..preprocess import (
     AdjustOptions,
     IronOptions,
@@ -174,7 +175,7 @@ class PreprocessDialog(QDialog):
         try:
             processed = pre_process(df, self._current_adjust(), self._current_iron())
         except Exception as exc:                           # noqa: BLE001
-            self.status.setText(f"Pre-process failed: {exc}")
+            self.status.setText(tr("Pre-process failed: {exc}").format(exc=exc))
             return
 
         # Pick the major-oxide columns that exist in the data
@@ -233,10 +234,10 @@ class PreprocessDialog(QDialog):
                                                         highlight=True))
 
         self.preview_table.resizeColumnsToContents()
-        self.status.setText(
-            f"Previewing {n} of {len(df)} samples. Apply adds the adjusted "
-            f"values as *_adj columns; the analysed values are kept."
-        )
+        self.status.setText(tr(
+            "Previewing {n} of {total} samples. Apply adds the adjusted "
+            "values as *_adj columns; the analysed values are kept."
+        ).format(n=n, total=len(df)))
         self._preview_processed = processed
 
     @staticmethod
@@ -258,7 +259,7 @@ class PreprocessDialog(QDialog):
         try:
             self.data.df = attach_adjusted(self.data.df, adjust, iron)
         except Exception as exc:                           # noqa: BLE001
-            self.status.setText(f"Pre-process failed: {exc}")
+            self.status.setText(tr("Pre-process failed: {exc}").format(exc=exc))
             return
         self.data.adjust_settings = {"mode": adjust.mode, "iron": iron.rule,
                                      "ratio": iron.fixed_ratio}

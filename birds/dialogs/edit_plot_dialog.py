@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..views.widgets import ColorButton
+from ..i18n import tr
 from ..plot_style import (
     DEFAULT_COLORS,
     DEFAULT_MARKERS,
@@ -128,7 +129,8 @@ class GroupRow(QWidget):
         layout.addWidget(self.visible_chk)
 
         self.name_edit = QLineEdit(name)
-        self.name_edit.setPlaceholderText(f"Group {index + 1} name")
+        self.name_edit.setPlaceholderText(
+            tr("Group {n} name").format(n=index + 1))
         layout.addWidget(self.name_edit, stretch=2)
 
         self.color_btn = ColorButton(color)
@@ -292,7 +294,8 @@ class EditPlotDialog(QDialog):
 
         # Number of groups
         n_row = QHBoxLayout()
-        n_row.addWidget(QLabel(f"Number of groups (2–{MAX_GROUPS}):"))
+        n_row.addWidget(QLabel(
+            tr("Number of groups (2–{n}):").format(n=MAX_GROUPS)))
         self.n_groups_spin = QSpinBox()
         self.n_groups_spin.setRange(2, MAX_GROUPS)
         self.n_groups_spin.setValue(max(2, min(MAX_GROUPS, len(style.groups))))
@@ -469,14 +472,14 @@ class EditPlotDialog(QDialog):
             return
         total = len(labels)
         if total > MAX_GROUPS:
-            self.auto_info.setText(
-                f"Found {total} unique combinations — showing the first {MAX_GROUPS}."
-            )
+            self.auto_info.setText(tr(
+                "Found {total} unique combinations — showing the first {n}."
+            ).format(total=total, n=MAX_GROUPS))
         else:
-            self.auto_info.setText(
-                f"Auto-filled {total} group{'s' if total != 1 else ''} from "
-                + " + ".join(cols)
-            )
+            self.auto_info.setText(tr(
+                "Auto-filled {n} groups from {cols}" if total != 1
+                else "Auto-filled {n} group from {cols}"
+            ).format(n=total, cols=" + ".join(cols)))
         labels = labels[:MAX_GROUPS]
         count = max(2, min(MAX_GROUPS, len(labels)))
         # Update spinner without re-triggering rebuild

@@ -13,7 +13,7 @@ geochemical data of igneous rocks.
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/downloads/)
 [![PySide6](https://img.shields.io/badge/GUI-PySide6-41cd52.svg)](https://doc.qt.io/qtforpython/)
 [![Version](https://img.shields.io/badge/version-0.1.0b4%20beta-orange.svg)](#status)
-[![Tests](https://img.shields.io/badge/tests-4297%20passing-brightgreen.svg)](#development-and-testing)
+[![Tests](https://img.shields.io/badge/tests-4393%20passing-brightgreen.svg)](#development-and-testing)
 
 </div>
 
@@ -68,6 +68,7 @@ export is sized in millimetres for the journal you are submitting to.
 | **Cross-view sample identification** | Modifier-click a point in any view to highlight the same sample in every other view. |
 | **Journal-ready output** | Figure export in PDF, SVG, EPS, PNG and JPEG, sized by journal column presets in millimetres, with absolute-point font scaling. |
 | **Reproducible sessions** | The whole working state — data, diagrams, styling, annotations — saves to a single `.birds` file. Symbology alone travels as a reusable `.birdstyle` preset. |
+| **English or Spanish** | `Data → Language / Idioma` puts the interface — menus, controls, tips, dialogs, messages — in Spanish (*Español*) from the next start. The diagrams themselves stay in English for the journals, and sessions open in either language. |
 
 ---
 
