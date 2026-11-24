@@ -1497,6 +1497,10 @@ class BirdsMainWindow(QMainWindow):
         self._refresh_window_title()
         self.statusBar().showMessage(
             tr("Opened session: {name}").format(name=path.name))
+        # The window must be the active one again once the session is
+        # in: left inactive, it ignored the clicks on its controls.
+        from .views.background import give_focus_back
+        give_focus_back(self)
 
     def on_save_session(self) -> None:
         if self._session_path is None:

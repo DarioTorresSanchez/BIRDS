@@ -67,6 +67,14 @@ including what is still unverified.
 
 ### Fixed
 
+- **After a session was opened, the window's buttons, boxes and menus
+  did not respond** (reported by Darío). The session is read behind a
+  busy dialog, which comes up for every session — reading its tables
+  takes longer than the dialog waits — and on the Mac the dialog, once
+  closed, gave the focus to no window: B.I.R.D.S stayed inactive and the
+  clicks given to it were lost. The window is now made active again as
+  soon as the dialog closes and once the session is in (the same for a
+  .birdstyle preset and an imported file read behind the dialog).
 - **"Separate plot by group (facet)" did nothing in Classification**.
   The box went into the plot options and no template read it. It now
   draws one panel per visible group, each the whole diagram with that

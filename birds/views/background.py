@@ -79,11 +79,30 @@ def run_in_background(parent, title: str, label: str,
     worker.join(QUICK)
     if worker.is_alive():
         _wait(parent, title, label, worker)
+        give_focus_back(parent)
     if worker.is_alive():
         raise Cancelled(label)
     if "error" in outcome:
         raise outcome["error"]
     return outcome["value"]
+
+
+def give_focus_back(parent) -> None:
+    """Make *parent*'s window the active one again.
+
+    On the Mac the busy dialog took the focus and, once closed, gave it
+    to no window: the B.I.R.D.S window stayed inactive, and a session
+    opened from Google Drive -- slow enough to bring the dialog up --
+    left a window whose buttons, boxes and menus did not answer the
+    clicks the user gave them (reported by Darío).  Qt does not hand
+    the focus back by itself when a window-modal dialog closes from a
+    nested event loop.
+    """
+    window = parent.window() if parent is not None else None
+    if window is None or not window.isVisible():
+        return
+    window.raise_()
+    window.activateWindow()
 
 
 def _wait(parent, title: str, label: str, worker: threading.Thread) -> None:
