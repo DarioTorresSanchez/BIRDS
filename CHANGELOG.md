@@ -19,13 +19,18 @@ including what is still unverified.
 
 ### Added
 
-- **Axis limits and in-plot text size in every plot** (requested by
-  Darío). An "Axis limits and text in the plot" box in Classification,
+- **Axis limits, plain background, ticks and in-plot text size in
+  every plot** (requested by Darío). An "Axes, grid and text in the
+  plot" box in Classification,
   Bivariate, Spider, Tectonic, Isotopes, Petrography, Map, Norm and the
   Statistics plots sets X and Y limits — an empty field keeps the
   diagram's own, shown in grey — and the size of the text drawn inside
   the frame: field and line names, notes, the user's annotations, in
-  proportion to one another. Limits belong to the diagram they were
+  proportion to one another. It also gives a plain white background
+  without grid lines (a triangle loses its 10 % lines, not its fields)
+  and the ticks the axes carry — major, minor or both, the numbers
+  staying on the major ones; an axis of names (spider elements, box-plot
+  categories) keeps its own. Limits belong to the diagram they were
   typed on (to the pair of variables in Bivariate); Frost, the Verma
   sets and Bivariate Paired give each panel its own. Samples the new
   frame leaves out are flagged at its edge and counted off the frame,

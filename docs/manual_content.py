@@ -291,11 +291,11 @@ SECTIONS = [
          "figures go to journals that publish in English. Your own column "
          "and group names are never changed, and a session saved in one "
          "language opens in the other."},
-        {"type": "h2", "text": "5.2  Axis limits and the text in the plot"},
+        {"type": "h2", "text": "5.2  Axes, grid and the text in the plot"},
         {"type": "p", "text":
          "Every plotting view — Classification, Bivariate, Spider, "
          "Tectonic, Isotopes, Petrography, Map, Norm and the Statistics "
-         "plots — has an “Axis limits and text in the plot” box above "
+         "plots — has an “Axes, grid and text in the plot” box above "
          "its annotations."},
         {"type": "bullet", "items": [
             "Text in the plot — the size, in points, of the text the "
@@ -306,6 +306,14 @@ SECTIONS = [
             "drawn larger stays larger. Auto shows the size the diagram "
             "uses, and one step up starts from it. Axis titles, ticks "
             "and the legend keep their own font sizes.",
+            "Background: White, without grid — a plain white plot with "
+            "no grid lines (on a triangle, without its 10 % lines); the "
+            "diagram's own fields and reference lines stay.",
+            "Ticks — which tick marks the X and Y axes carry: as the "
+            "diagram draws them, major only, minor only or major and "
+            "minor. The numbers stay on the major ticks. An axis of "
+            "names — a spider diagram's elements, a box plot's "
+            "categories — keeps its own, and a triangle has none.",
             "X from … to, Y from … to — the axis limits. A field left "
             "empty keeps the diagram's own limit, shown in grey; a comma "
             "or a point may be used for decimals. Samples the new frame "
@@ -325,8 +333,8 @@ SECTIONS = [
             "kriged surface and the scale bar are built on them.",
         ]},
         {"type": "p", "text":
-         "Both settings are saved with the session and go into the "
-         "exported figure."},
+         "Everything in the box is saved with the session and goes "
+         "into the exported figure."},
     ]),
 
     ("6. Loading your data", [

@@ -393,6 +393,7 @@ def draw_ternary_frame(ax, apex_labels: tuple[str, str, str],
 
     apex_labels = (A_top, B_left, C_right).
     """
+    from ...plot_frame import GRID_GID
     A = (0.5, np.sqrt(3) / 2.0)
     B = (0.0, 0.0)
     C = (1.0, 0.0)
@@ -404,17 +405,17 @@ def draw_ternary_frame(ax, apex_labels: tuple[str, str, str],
             x1, y1 = ternary_to_xy(pd.Series([1 - f]), pd.Series([f]), pd.Series([0]))
             x2, y2 = ternary_to_xy(pd.Series([1 - f]), pd.Series([0]), pd.Series([f]))
             ax.plot([x1.iloc[0], x2.iloc[0]], [y1.iloc[0], y2.iloc[0]],
-                    color="#dcdcdc", linewidth=0.5, zorder=0)
+                    color="#dcdcdc", linewidth=0.5, zorder=0, gid=GRID_GID)
             # lines parallel to AC (rows of constant B)
             x1, y1 = ternary_to_xy(pd.Series([f]), pd.Series([1 - f]), pd.Series([0]))
             x2, y2 = ternary_to_xy(pd.Series([0]), pd.Series([1 - f]), pd.Series([f]))
             ax.plot([x1.iloc[0], x2.iloc[0]], [y1.iloc[0], y2.iloc[0]],
-                    color="#dcdcdc", linewidth=0.5, zorder=0)
+                    color="#dcdcdc", linewidth=0.5, zorder=0, gid=GRID_GID)
             # lines parallel to AB (rows of constant C)
             x1, y1 = ternary_to_xy(pd.Series([f]), pd.Series([0]), pd.Series([1 - f]))
             x2, y2 = ternary_to_xy(pd.Series([0]), pd.Series([f]), pd.Series([1 - f]))
             ax.plot([x1.iloc[0], x2.iloc[0]], [y1.iloc[0], y2.iloc[0]],
-                    color="#dcdcdc", linewidth=0.5, zorder=0)
+                    color="#dcdcdc", linewidth=0.5, zorder=0, gid=GRID_GID)
 
     # The apex names follow the axis font, not the in-plot text size.
     from ...plot_frame import APEX_GID

@@ -1,4 +1,5 @@
-"""The panel box for a diagram's axis limits and in-plot text size.
+"""The panel box for a diagram's axis limits, background, ticks and
+in-plot text size.
 
 Every plotting view carries one, just above its annotations.  The view
 draws its diagram, then calls :meth:`FrameGroup.apply` on the figure;
@@ -10,7 +11,8 @@ several diagrams calls :meth:`FrameGroup.set_context` with the current
 one's key, and limits typed on TAS are not carried to the AFM.  On a
 diagram of distinct panels -- Frost's four, Verma's five, the pairs of
 Bivariate *Paired* -- each panel keeps its own, picked from *Panel*.
-The text size is the view's, for every diagram it shows.
+The text size, the plain background and the ticks are the view's, for
+every diagram it shows.
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 from PySide6.QtCore import QTimer, Signal
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QDoubleSpinBox,
     QFormLayout,
@@ -39,6 +42,12 @@ Bounds = Tuple[str, str, str, str]
 _EMPTY: Bounds = ("", "", "", "")
 #: The key of the bounds shared by every panel of a figure.
 WHOLE = ""
+
+#: The tick choices, as (label, plot_frame code).
+TICK_CHOICES = (("As the diagram draws them", "auto"),
+                ("Major only", "major"),
+                ("Minor only", "minor"),
+                ("Major and minor", "both"))
 
 
 def _number(text: str) -> Optional[float]:
@@ -99,7 +108,7 @@ def panels_across(figures) -> Optional[list]:
 
 
 class FrameGroup(QGroupBox):
-    """Text size in the plot, and X / Y limits.
+    """Text size in the plot, background, ticks and X / Y limits.
 
     Emits :attr:`changed`, gathered over a moment, whenever the user
     changes something; the view redraws on it.
@@ -107,7 +116,7 @@ class FrameGroup(QGroupBox):
 
     changed = Signal()
 
-    def __init__(self, title: str = "Axis limits and text in the plot"
+    def __init__(self, title: str = "Axes, grid and text in the plot"
                  ) -> None:
         super().__init__(title)
         form = QFormLayout(self)
@@ -120,6 +129,8 @@ class FrameGroup(QGroupBox):
         self.text_size.setDecimals(1)
         self.text_size.setSuffix(" pt")
         self.text_size.setSpecialValueText(tr("Auto"))
+        # Wide enough for "Auto (7.5 pt)".
+        self.text_size.setMinimumWidth(130)
         self.text_size.setToolTip(
             "Size of the text drawn inside the diagram -- field and line "
             "names, notes, your annotations.  It is the size of the "
@@ -128,6 +139,23 @@ class FrameGroup(QGroupBox):
             "titles, ticks and legend have their own font sizes.  Auto: "
             "as the diagram draws it.")
         form.addRow("Text in the plot:", self.text_size)
+
+        self.plain_chk = QCheckBox("White, without grid")
+        self.plain_chk.setToolTip(
+            "A white background with no grid lines -- on a triangle, "
+            "without its 10 % lines.  The diagram's own fields and "
+            "reference lines stay.")
+        form.addRow("Background:", self.plain_chk)
+
+        self.ticks_combo = QComboBox()
+        for label, code in TICK_CHOICES:
+            self.ticks_combo.addItem(label, code)
+        self.ticks_combo.setToolTip(
+            "Which tick marks the X and Y axes carry.  The numbers stay "
+            "on the major ticks.  An axis of names -- a spider diagram's "
+            "elements, a box plot's categories -- keeps its own; a "
+            "triangle has none.")
+        form.addRow("Ticks:", self.ticks_combo)
 
         self.panel_combo = QComboBox()
         self.panel_combo.setToolTip(
@@ -168,6 +196,8 @@ class FrameGroup(QGroupBox):
         self._timer.timeout.connect(self.changed.emit)
 
         self.text_size.valueChanged.connect(self._on_text_size)
+        self.plain_chk.toggled.connect(self._on_style)
+        self.ticks_combo.currentIndexChanged.connect(self._on_style)
         for edit in (self.x_min, self.x_max, self.y_min, self.y_max):
             edit.editingFinished.connect(self._on_edited)
         self.reset_btn.clicked.connect(self.reset_limits)
@@ -195,7 +225,18 @@ class FrameGroup(QGroupBox):
         bounds = self._stored(panel)
         x0, x1, y0, y1 = (_number(t) for t in bounds)
         return FrameSettings(text_size=float(self.text_size.value()),
-                             x_min=x0, x_max=x1, y_min=y0, y_max=y1)
+                             x_min=x0, x_max=x1, y_min=y0, y_max=y1,
+                             plain=self.plain_chk.isChecked(),
+                             ticks=self._ticks())
+
+    def _ticks(self) -> str:
+        return self.ticks_combo.currentData() or "auto"
+
+    def _style(self) -> FrameSettings:
+        """The settings that go to the whole figure, not a panel."""
+        return FrameSettings(text_size=float(self.text_size.value()),
+                             plain=self.plain_chk.isChecked(),
+                             ticks=self._ticks())
 
     def _stored(self, panel: str) -> Bounds:
         self._store_edits()
@@ -270,20 +311,21 @@ class FrameGroup(QGroupBox):
             for key, _label, ax in panels:
                 shared = list(ax) if isinstance(ax, (list, tuple)) else [ax]
                 part = plot_frame.apply(figure, self.settings(str(key)),
-                                        shared, text=False, relayout=False)
+                                        shared, text=False, style=False,
+                                        relayout=False)
                 self._auto[str(key)] = (part.auto_limits, part.x_limits,
                                         part.y_limits)
                 if part.frame is not None:
                     frames[str(key)] = part.frame
                 problems += [p for p in part.problems if p not in problems]
                 result = result or part
-            text_part = plot_frame.apply(figure, FrameSettings(
-                text_size=float(self.text_size.value())), limits=False,
-                relayout=False)
+            whole = self._style()
+            text_part = plot_frame.apply(figure, whole, limits=False,
+                                         relayout=False)
             result.auto_text_size = text_part.auto_text_size
             result.problems = tuple(problems)
             if any(self.settings(str(k)).has_limits for k, _l, _a in panels) \
-                    or self.text_size.value():
+                    or not whole.is_default:
                 plot_frame.redo_layout(figure)
         else:
             self._set_panels([])
@@ -384,6 +426,10 @@ class FrameGroup(QGroupBox):
         self._last_text = value
         self._timer.start()
 
+    def _on_style(self, *_args) -> None:
+        if not self._loading:
+            self._timer.start()
+
     def _on_panel(self, _index: int) -> None:
         if self._loading:
             return
@@ -403,6 +449,8 @@ class FrameGroup(QGroupBox):
         limits = {ctx: {panel: list(b) for panel, b in table.items()}
                   for ctx, table in self._bounds.items() if table}
         return {"text_size": float(self.text_size.value()),
+                "plain": self.plain_chk.isChecked(),
+                "ticks": self._ticks(),
                 "limits": limits}
 
     def restore(self, state: Optional[dict]) -> None:
@@ -414,6 +462,9 @@ class FrameGroup(QGroupBox):
             if isinstance(size, (int, float)):
                 self._last_text = float(size)
                 self.text_size.setValue(float(size))
+            self.plain_chk.setChecked(bool(state.get("plain", False)))
+            index = self.ticks_combo.findData(state.get("ticks", "auto"))
+            self.ticks_combo.setCurrentIndex(max(index, 0))
             self._bounds = {}
             for ctx, table in (state.get("limits") or {}).items():
                 if not isinstance(table, dict):

@@ -13,7 +13,7 @@ geochemical data of igneous rocks.
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/downloads/)
 [![PySide6](https://img.shields.io/badge/GUI-PySide6-41cd52.svg)](https://doc.qt.io/qtforpython/)
 [![Version](https://img.shields.io/badge/version-0.1.0b4%20beta-orange.svg)](#status)
-[![Tests](https://img.shields.io/badge/tests-4438%20passing-brightgreen.svg)](#development-and-testing)
+[![Tests](https://img.shields.io/badge/tests-4470%20passing-brightgreen.svg)](#development-and-testing)
 
 </div>
 
@@ -66,7 +66,7 @@ export is sized in millimetres for the journal you are submitting to.
 | **No silent data loss** | A counter under every canvas reports how many samples were plotted, filtered, hidden or missing the required elements — and clicking any of those numbers lists the samples by name. |
 | **Detection limits are real values** | `<0.5`, `≤0.2`, `b.d.l.`, `n.d.` are parsed at import and substituted under an explicit policy (x/2, x/√2 or blank), flagged in amber in the data table, and the policy can be changed afterwards without re-importing. |
 | **Cross-view sample identification** | Modifier-click a point in any view to highlight the same sample in every other view. |
-| **Journal-ready output** | Figure export in PDF, SVG, EPS, PNG and JPEG, sized by journal column presets in millimetres, with absolute-point font scaling. Every plot takes typed X / Y limits and an in-plot text size, and annotation lines can be placed at exact coordinates — X-Y, or an apex's proportions on a triangle. |
+| **Journal-ready output** | Figure export in PDF, SVG, EPS, PNG and JPEG, sized by journal column presets in millimetres, with absolute-point font scaling. Every plot takes typed X / Y limits, a plain white background without grid, major and/or minor ticks and an in-plot text size, and annotation lines can be placed at exact coordinates — X-Y, or an apex's proportions on a triangle. |
 | **Reproducible sessions** | The whole working state — data, diagrams, styling, annotations — saves to a single `.birds` file. Symbology alone travels as a reusable `.birdstyle` preset. |
 | **English or Spanish** | `Data → Language / Idioma` puts the interface — menus, controls, tips, dialogs, messages — in Spanish (*Español*) from the next start. The diagrams themselves stay in English for the journals, and sessions open in either language. |
 

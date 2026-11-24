@@ -1618,8 +1618,27 @@ CATALOGUE = {
     "ultrabasic": "ultrabásicas",
     "intermediate": "intermedias",
     # Axis limits and the text in the plot
-    "Axis limits and text in the plot":
-        "Límites de los ejes y texto del gráfico",
+    "Axes, grid and text in the plot":
+        "Ejes, cuadrícula y texto del gráfico",
+    "Background:": "Fondo:",
+    "White, without grid": "Blanco, sin cuadrícula",
+    "A white background with no grid lines -- on a triangle, without its "
+    "10 % lines.  The diagram's own fields and reference lines stay.":
+        "Fondo blanco sin líneas de cuadrícula (en un triángulo, sin sus "
+        "líneas cada 10 %). Los campos y líneas de referencia del propio "
+        "diagrama se conservan.",
+    "Ticks:": "Marcas (ticks):",
+    "As the diagram draws them": "Como las dibuja el diagrama",
+    "Major only": "Solo mayores",
+    "Minor only": "Solo menores",
+    "Major and minor": "Mayores y menores",
+    "Which tick marks the X and Y axes carry.  The numbers stay on the "
+    "major ticks.  An axis of names -- a spider diagram's elements, a box "
+    "plot's categories -- keeps its own; a triangle has none.":
+        "Qué marcas llevan los ejes X e Y. Los números siguen en las marcas "
+        "mayores. Un eje de nombres (los elementos de un diagrama spider, "
+        "las categorías de un diagrama de caja) conserva las suyas; un "
+        "triángulo no tiene.",
     "Text in the plot:": "Texto en el gráfico:",
     "Auto ({size} pt)": "Auto ({size} pt)",
     "Size of the text drawn inside the diagram -- field and line names, "

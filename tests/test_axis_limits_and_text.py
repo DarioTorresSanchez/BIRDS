@@ -529,3 +529,102 @@ def test_old_arrows_still_load():
     arrow = deserialize(old)[0]
     assert arrow.linestyle == "-"
     assert math.isclose(arrow.x2, 1)
+
+
+# ---------------------------------------------------------------------------
+# Background and ticks
+# ---------------------------------------------------------------------------
+
+def test_a_plain_background_is_white_and_has_no_grid():
+    fig, ax = _figure()
+    ax.set_facecolor("#eeeeee")
+    ax.grid(True, which="both")
+    plot_frame.apply(fig, FrameSettings(plain=True))
+    assert ax.get_facecolor()[:3] == (1.0, 1.0, 1.0)
+    assert not any(line.get_visible() for line in ax.get_xgridlines())
+    assert not any(line.get_visible() for line in ax.get_ygridlines())
+
+
+def test_a_plain_triangle_loses_its_ten_percent_lines_not_its_frame():
+    from birds.diagrams.registry import get_diagram
+    from birds.diagrams.templates.base import PlotOptions
+    from birds.plot_style import PlotStyle
+    fig = Figure()
+    get_diagram("afm").plot(fig, None, PlotStyle(), PlotOptions())
+    ax = fig.axes[0]
+    grid = [line for line in ax.lines
+            if line.get_gid() == plot_frame.GRID_GID]
+    others = [line for line in ax.lines
+              if line.get_gid() != plot_frame.GRID_GID]
+    assert len(grid) == 27                 # 9 lines in 3 directions
+    plot_frame.apply(fig, FrameSettings(plain=True))
+    assert not any(line.get_visible() for line in grid)
+    assert all(line.get_visible() for line in others)
+
+
+def _minor_ticks(axis):
+    return len(axis.get_minorticklocs())
+
+
+@pytest.mark.parametrize("which, minor, major_length", [
+    ("major", False, True), ("minor", True, False), ("both", True, True)])
+def test_the_ticks_asked_for(which, minor, major_length):
+    fig, ax = _figure()
+    fig.canvas.draw()
+    plot_frame.apply(fig, FrameSettings(ticks=which))
+    fig.canvas.draw()
+    for axis in (ax.xaxis, ax.yaxis):
+        assert (_minor_ticks(axis) > 0) is minor
+        major = axis.get_major_ticks()[0].tick1line
+        assert (major.get_markersize() > 0) is major_length
+        # the numbers stay on the major ticks
+        assert any(t.get_text() for t in axis.get_ticklabels())
+
+
+def test_minor_ticks_on_a_log_axis_are_logarithmic():
+    from matplotlib.ticker import LogLocator
+    fig, ax = _figure(log_y=True)
+    ax.yaxis.set_minor_locator(__import__(
+        "matplotlib.ticker", fromlist=["NullLocator"]).NullLocator())
+    plot_frame.apply(fig, FrameSettings(ticks="both"))
+    assert isinstance(ax.yaxis.get_minor_locator(), LogLocator)
+
+
+def test_an_axis_of_names_keeps_its_ticks(qapp):
+    fig, ax = _figure()
+    coordinates.attach(ax, coordinates.categorical(["La", "Ce", "Nd"]))
+    before = ax.xaxis.get_minor_locator()
+    plot_frame.apply(fig, FrameSettings(ticks="both"))
+    assert ax.xaxis.get_minor_locator() is before
+    assert ax.yaxis.get_minor_locator() is not before
+
+
+def test_background_and_ticks_survive_a_session(qapp):
+    from birds.views.frame_group import FrameGroup
+    box = FrameGroup()
+    box.plain_chk.setChecked(True)
+    box.ticks_combo.setCurrentIndex(box.ticks_combo.findData("minor"))
+    other = FrameGroup()
+    other.restore(box.state())
+    settings = other.settings()
+    assert settings.plain and settings.ticks == "minor"
+    # sessions saved before these options open as drawn
+    old = FrameGroup()
+    old.restore({"text_size": 0.0, "limits": {}})
+    assert not old.settings().has_style
+
+
+def test_every_panel_of_a_view_takes_the_background(window, qapp):
+    window._open_tectonic("verma_2006_basic", "volcanic", "Mafic")
+    view = window.tectonic
+    _show(window, view, qapp)
+    view.frame_grp.plain_chk.setChecked(True)
+    view.frame_grp.ticks_combo.setCurrentIndex(
+        view.frame_grp.ticks_combo.findData("major"))
+    view.update_plot()
+    axes = [ax for ax in view.canvas.figure.axes
+            if coordinates.frame_of(ax) is not None]
+    assert len(axes) == 5
+    for ax in axes:
+        assert not any(line.get_visible() for line in ax.get_xgridlines())
+        assert _minor_ticks(ax.xaxis) == 0

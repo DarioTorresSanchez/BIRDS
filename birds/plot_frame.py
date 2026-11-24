@@ -18,6 +18,11 @@ spider and isotope diagrams, the map and the statistics plots alike.
   The axis titles, ticks and legend have their own controls and are
   left alone, and so are a triangle's apex names, which follow the axis
   font.
+* **A plain background** -- white, without grid lines (on a triangle,
+  without its 10 % lines) -- and **which ticks** the X and Y axes carry:
+  the major, the minor or both.  The numbers stay on the major ticks; a
+  list of names (a spider diagram's elements, a box plot's categories)
+  keeps its ticks as they are.
 """
 
 from __future__ import annotations
@@ -29,21 +34,28 @@ from typing import List, Optional, Tuple
 
 from .coordinates import frame_of
 
-#: The ``gid`` of an annotation's text, and of a triangle's apex names.
+#: The ``gid`` of an annotation's text, of a triangle's apex names and
+#: of the grid lines a template draws itself (a triangle's 10 % lines).
 ANNOTATION_GID = "birds-annotation"
 APEX_GID = "birds-apex"
+GRID_GID = "birds-grid"
 OFFFRAME_LABEL = "_offframe"
+
+#: Which ticks the axes carry: as drawn, the major, the minor, both.
+TICKS = ("auto", "major", "minor", "both")
 
 
 @dataclass
 class FrameSettings:
-    """What the user set.  ``text_size`` 0 and a bound ``None`` leave the
-    diagram as it draws itself."""
+    """What the user set.  ``text_size`` 0, a bound ``None``, ``plain``
+    off and ``ticks`` "auto" leave the diagram as it draws itself."""
     text_size: float = 0.0
     x_min: Optional[float] = None
     x_max: Optional[float] = None
     y_min: Optional[float] = None
     y_max: Optional[float] = None
+    plain: bool = False
+    ticks: str = "auto"
 
     @property
     def has_limits(self) -> bool:
@@ -51,8 +63,13 @@ class FrameSettings:
                                            self.y_min, self.y_max))
 
     @property
+    def has_style(self) -> bool:
+        return self.plain or self.ticks != "auto"
+
+    @property
     def is_default(self) -> bool:
-        return not self.text_size and not self.has_limits
+        return (not self.text_size and not self.has_limits
+                and not self.has_style)
 
 
 @dataclass
@@ -216,16 +233,66 @@ def remark_offframe(ax) -> None:
 
 
 # ---------------------------------------------------------------------------
+# Background and ticks
+# ---------------------------------------------------------------------------
+
+def plain_background(figure) -> None:
+    """White behind every plot, and no grid: matplotlib's, or the lines
+    a template draws as one."""
+    figure.set_facecolor("white")
+    for ax in figure.axes:
+        if ax.get_label() == "<colorbar>":
+            continue
+        ax.grid(False, which="both")
+        ax.set_facecolor("white")
+        for line in ax.lines:
+            if line.get_gid() == GRID_GID:
+                line.set_visible(False)
+
+
+def set_ticks(figure, which: str) -> None:
+    """Major, minor or both ticks on every numeric X or Y axis.  "minor"
+    hides the major tick marks and keeps their numbers."""
+    from matplotlib.ticker import AutoMinorLocator, LogLocator, NullLocator
+    if which not in TICKS or which == "auto":
+        return
+    for ax in figure.axes:
+        frame = frame_of(ax)
+        if frame is None or not ax.axison:
+            continue
+        for name, numeric in (("x", frame.x_limits), ("y", frame.y_limits)):
+            if not numeric:
+                continue                   # names, not numbers
+            axis = ax.xaxis if name == "x" else ax.yaxis
+            if which == "major":
+                axis.set_minor_locator(NullLocator())
+            else:
+                log = (ax.get_xscale() if name == "x"
+                       else ax.get_yscale()) == "log"
+                axis.set_minor_locator(LogLocator(base=10, subs="auto")
+                                       if log else AutoMinorLocator())
+            if which == "minor":
+                ax.tick_params(axis=name, which="major", length=0)
+
+
+def style_axes(figure, settings: FrameSettings) -> None:
+    if settings.plain:
+        plain_background(figure)
+    set_ticks(figure, settings.ticks)
+
+
+# ---------------------------------------------------------------------------
 # Together
 # ---------------------------------------------------------------------------
 
 def apply(figure, settings: Optional[FrameSettings], axes=None, *,
-          limits: bool = True, text: bool = True,
+          limits: bool = True, text: bool = True, style: bool = True,
           relayout: bool = True) -> FrameResult:
     """Apply *settings* to the drawn *figure* -- the limits to *axes*,
-    by default every axes that takes them; the text size to the whole
-    figure -- and lay it out again.  *limits*, *text* and *relayout*
-    switch a part off, for a figure whose panels have limits each."""
+    by default every axes that takes them; the text size, background
+    and ticks to the whole figure -- and lay it out again.  *limits*,
+    *text*, *style* and *relayout* switch a part off, for a figure
+    whose panels have limits each."""
     settings = settings or FrameSettings()
     targets = limit_axes(figure, axes)
     result = FrameResult(auto_text_size=reference_size(figure))
@@ -248,6 +315,8 @@ def apply(figure, settings: Optional[FrameSettings], axes=None, *,
                             tuple(sorted(first.get_ylim())))
     if text and settings.text_size:
         scale_texts(figure, settings.text_size)
+    if style:
+        style_axes(figure, settings)
     result.problems = tuple(problems)
     if relayout and not settings.is_default:
         redo_layout(figure)
