@@ -23,6 +23,10 @@ spider and isotope diagrams, the map and the statistics plots alike.
   the major, the minor or both.  The numbers stay on the major ticks; a
   list of names (a spider diagram's elements, a box plot's categories)
   keeps its ticks as they are.
+* **The axis numbers** -- their size, and whether they are written in
+  decimals (0.1, 1, 10, 100) or in scientific notation (10⁻¹, 10⁰, 10¹
+  on a logarithmic axis, 2×10³ on a linear one).  Requested by Darío
+  for the spider diagrams and the logarithmic axes.
 """
 
 from __future__ import annotations
@@ -43,6 +47,8 @@ OFFFRAME_LABEL = "_offframe"
 
 #: Which ticks the axes carry: as drawn, the major, the minor, both.
 TICKS = ("auto", "major", "minor", "both")
+#: How the axis numbers are written: as drawn, decimal, scientific.
+NOTATIONS = ("auto", "decimal", "scientific")
 
 
 @dataclass
@@ -56,6 +62,8 @@ class FrameSettings:
     y_max: Optional[float] = None
     plain: bool = False
     ticks: str = "auto"
+    tick_size: float = 0.0
+    notation: str = "auto"
 
     @property
     def has_limits(self) -> bool:
@@ -64,7 +72,8 @@ class FrameSettings:
 
     @property
     def has_style(self) -> bool:
-        return self.plain or self.ticks != "auto"
+        return (self.plain or self.ticks != "auto" or bool(self.tick_size)
+                or self.notation != "auto")
 
     @property
     def is_default(self) -> bool:
@@ -275,10 +284,89 @@ def set_ticks(figure, which: str) -> None:
                 ax.tick_params(axis=name, which="major", length=0)
 
 
+def decimal_text(value: float) -> str:
+    """*value* written out in decimals: 0.001, 0.5, 20, 1000."""
+    import numpy as np
+    if value == 0 or not math.isfinite(value):
+        return "0" if value == 0 else ""
+    value = float(f"{value:.10g}")          # 0.30000000000000004 → 0.3
+    return np.format_float_positional(value, unique=True, trim="-")
+
+
+def scientific_text(value: float) -> str:
+    """*value* as mathtext in scientific notation: 10³, 2.5×10³."""
+    if value == 0 or not math.isfinite(value):
+        return "0" if value == 0 else ""
+    exponent = int(math.floor(math.log10(abs(value))))
+    mantissa = value / 10 ** exponent
+    text = f"{mantissa:.3g}"
+    if text in ("1", "-1"):
+        sign = "-" if text == "-1" else ""
+        return f"${sign}10^{{{exponent}}}$"
+    if text in ("10", "-10"):               # rounding carried over
+        sign = "-" if text == "-10" else ""
+        return f"${sign}10^{{{exponent + 1}}}$"
+    return f"${text}\\times10^{{{exponent}}}$"
+
+
+def _formatter(inner, write):
+    """A formatter writing the numbers *inner* labels with *write*, and
+    leaving blank those it leaves blank (a log axis's unlabelled minor
+    ticks)."""
+    from matplotlib.ticker import Formatter
+
+    class Rewritten(Formatter):
+        def set_axis(self, axis):
+            super().set_axis(axis)
+            inner.set_axis(axis)
+
+        def set_locs(self, locs):
+            self.locs = locs
+            inner.set_locs(locs)
+
+        def __call__(self, x, pos=None):
+            return write(x) if inner(x, pos) else ""
+
+    return Rewritten()
+
+
+def set_numbers(figure, size: float, notation: str) -> None:
+    """The size of the axis numbers, and their notation on the numeric
+    axes.  An axis of names keeps its names (at the size asked)."""
+    from matplotlib.ticker import LogFormatterSciNotation, ScalarFormatter
+    for ax in figure.axes:
+        if ax.get_label() == "<colorbar>" or not ax.axison:
+            continue
+        if size:
+            ax.tick_params(axis="both", which="both", labelsize=size)
+        frame = frame_of(ax)
+        if notation not in ("decimal", "scientific") or frame is None:
+            continue
+        for name, numeric in (("x", frame.x_limits), ("y", frame.y_limits)):
+            if not numeric:
+                continue
+            axis = ax.xaxis if name == "x" else ax.yaxis
+            log = axis.get_scale() == "log"
+            if notation == "decimal":
+                major = (axis.get_major_formatter() if log
+                         else ScalarFormatter(useOffset=False))
+                axis.set_major_formatter(_formatter(major, decimal_text))
+                if log:
+                    axis.set_minor_formatter(_formatter(
+                        axis.get_minor_formatter(), decimal_text))
+            elif log:
+                axis.set_major_formatter(LogFormatterSciNotation())
+            else:
+                axis.set_major_formatter(_formatter(
+                    ScalarFormatter(useOffset=False), scientific_text))
+
+
 def style_axes(figure, settings: FrameSettings) -> None:
     if settings.plain:
         plain_background(figure)
     set_ticks(figure, settings.ticks)
+    if settings.tick_size or settings.notation != "auto":
+        set_numbers(figure, settings.tick_size, settings.notation)
 
 
 # ---------------------------------------------------------------------------

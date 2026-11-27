@@ -38,6 +38,28 @@ including what is still unverified.
   a spider diagram takes them on Y; on the map they are longitude and
   latitude and the kriging and scale bar are built on them. Saved with
   the session.
+- **One plot style per sheet** (requested by Darío). With an Isotopes
+  or Petrography sheet loaded, Edit plot has a tab for each sheet —
+  Data, Isotopes, Petrography — with its own grouping columns, groups,
+  colours and symbols, read from its own rows: the isotopes' groups no
+  longer change the other diagrams. A sheet tab never changed follows
+  the Data one; sessions keep each sheet's style, and older sessions
+  open as they were.
+- **Size and notation of the axis numbers** (requested by Darío), in
+  every plot's box: their size, and decimals (0.1, 1, 10) or scientific
+  notation (10⁻¹, 10⁰, 10¹; 2×10³ on a linear axis) — for the spider
+  diagrams and every logarithmic axis. A spider diagram's element names
+  take the size and stay names.
+- **By group shows the ratios and anomalies in reach** (requested by
+  Darío). It was a row per group and six columns per variable — about
+  a thousand columns, with the ratios and anomalies past the eight
+  hundredth, out of sight. It is now a row per variable and group, with
+  Show to pick all variables, the majors, the traces, or one kind of
+  calculated value (ratios, anomalies, alteration, normalised, CIPW).
+  The exported report's By group sheet follows.
+- **The Paper table with or without the ± term** (requested by Darío):
+  "± standard deviation" untick gives the mean alone, quoted to the
+  decimals its standard deviation justifies.
 - **Annotation lines at exact coordinates** (requested by Darío).
   Annotations → Line by coordinates… draws a line or arrow between two
   typed points, with its colour, width, style and an optional arrow
@@ -67,6 +89,13 @@ including what is still unverified.
 
 ### Fixed
 
+- **A group moved in Edit plot left its colour and symbol behind**
+  (reported by Darío). A renamed group was bound to its samples by its
+  position, so moving it handed its look — and its legend name — to the
+  samples of the group that took its place. A group now keeps the value
+  of the grouping column it stands for, and stays on its samples
+  wherever it is moved; groups in older sessions are given theirs as
+  they are drawn.
 - **After a session was opened, the window's buttons, boxes and menus
   did not respond** (reported by Darío). The session is read behind a
   busy dialog, which comes up for every session — reading its tables

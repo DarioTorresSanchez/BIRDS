@@ -309,6 +309,12 @@ SECTIONS = [
             "Background: White, without grid — a plain white plot with "
             "no grid lines (on a triangle, without its 10 % lines); the "
             "diagram's own fields and reference lines stay.",
+            "Axis numbers and Notation — the size of the numbers along "
+            "the axes (and of a spider diagram's element names), and "
+            "whether they are written in decimals (0.1, 1, 10, 100) or "
+            "in scientific notation (10⁻¹, 10⁰, 10¹ on a logarithmic "
+            "axis, 2×10³ on a linear one) — for the spider diagrams and "
+            "every logarithmic axis.",
             "Ticks — which tick marks the X and Y axes carry: as the "
             "diagram draws them, major only, minor only or major and "
             "minor. The numbers stay on the major ticks. An axis of "
@@ -403,6 +409,16 @@ SECTIONS = [
             "own Size control.",
             "Hull shades the convex hull of the group's samples on every "
             "diagram; untick Sym to keep only the shading.",
+            "↑ and ↓ set the draw and legend order. A group keeps its "
+            "samples, colour and symbol wherever it is moved, renamed or "
+            "not: it remembers the value of the grouping column it "
+            "stands for.",
+            "With an Isotopes or Petrography sheet loaded, Edit plot has a "
+            "tab for each sheet: Data, Isotopes, Petrography. Each has its "
+            "own grouping columns, groups, colours and symbols, read from "
+            "its own rows, so the groups set for the isotopes leave the "
+            "other diagrams as they are. A sheet tab never changed "
+            "follows the Data tab.",
             "Click OK. From now on every plot will respect those group "
             "styles.",
         ]},
@@ -807,15 +823,21 @@ SECTIONS = [
             "concentrations and the CIPW norm (below).",
             "By group — count, mean, std, median, minimum and maximum "
             "of the same parameters, broken down by your grouping "
-            "column(s).",
+            "column(s): a row for each variable and group. Show picks the "
+            "variables: all of them, the majors, the traces, or one kind "
+            "of calculated value — the trace-element ratios, the "
+            "anomalies, the alteration indices, the normalised "
+            "concentrations or the CIPW norm.",
             "Paper table — a publication-ready mean ± 1SD (n) per group, "
             "with the Mg# at the foot of the major elements and each "
             "adjusted oxide beside the analysed one. The trace ratios, "
             "alteration indices, anomalies, normalised concentrations "
             "and normative minerals are listed under their own "
-            "headings, unticked, to add as needed. Range [min–max] adds "
-            "each group's minimum and maximum after the mean, quoted to "
-            "its decimals.",
+            "headings, unticked, to add as needed. ± standard deviation "
+            "(ticked) gives each mean with its ± 1SD; untick it for the "
+            "mean alone, still quoted to the decimals its standard "
+            "deviation justifies. Range [min–max] adds each group's "
+            "minimum and maximum after the mean, quoted to its decimals.",
             "Anomalies & ratios — Eu/Eu*, Ce/Ce*, Pr/Pr*, Gd/Gd*, "
             "Dy/Dy*, Y/Y*, Y/Ho (raw), the primitive-mantle Ta/Ta*, "
             "Nb/Nb* and Ti/Ti*, Verma's Nb/Nb* and Ta/Ta*, and the "
@@ -1150,11 +1172,13 @@ SECTIONS = [
 
         {"type": "h2", "text": "Group names don't match the legend"},
         {"type": "p", "text":
-         "The legend label uses the name you typed in Data → Edit plot, "
-         "matched to the i-th unique value of the grouping column. If "
-         "the order looks wrong, reopen Edit plot and re-tick the "
-         "column — names auto-refill in the order the values appear in "
-         "the file."},
+         "The legend label uses the name you typed in Data → Edit plot. "
+         "A group stands for the value of the grouping column it was "
+         "filled from, however it is renamed or moved; a group added by "
+         "hand takes a value left over, in the order the values appear "
+         "in the file. If a group shows the wrong samples, reopen Edit "
+         "plot and re-tick the column — the names auto-refill from the "
+         "values."},
 
         {"type": "h2", "text": "Plot export looks pixelated"},
         {"type": "p", "text":

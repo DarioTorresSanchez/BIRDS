@@ -176,14 +176,8 @@ def get_groups(df: pd.DataFrame, plot_style) -> List[Tuple[str, pd.DataFrame, ob
     top — and the legend reads in the same order. The user controls
     this from the Edit-plot dialog (↑ / ↓ buttons).
 
-    Matching of styles to data labels is done in two passes:
-
-    1. **By name.**  Every ``GroupStyle`` whose ``name`` matches a
-       unique value of the grouping column(s) claims that data label.
-       This is the common case after the dialog's auto-populate step.
-    2. **By position.**  Any remaining (un-named or renamed) styles
-       pick up the leftover data labels in their order of first
-       appearance.
+    Matching of styles to data labels is :func:`bind_groups`: by the
+    group's key, then by its name, then by position.
 
     Extra data labels beyond the number of defined styles fall back to
     a cyclic style and use their raw data label as the legend entry.
@@ -222,25 +216,8 @@ def get_groups(df: pd.DataFrame, plot_style) -> List[Tuple[str, pd.DataFrame, ob
             seen.append(sv)
 
     n_styles = len(plot_style.groups)
-    seen_set = set(seen)
-
-    # Pass 1 — bind each style to a data label by exact name match.
-    bindings: dict[int, str] = {}      # style index → data label
-    claimed: set[str] = set()
-    for i, gs in enumerate(plot_style.groups):
-        name = gs.name.strip()
-        if name and name in seen_set and name not in claimed:
-            bindings[i] = name
-            claimed.add(name)
-
-    # Pass 2 — fill the unbound styles with the leftover data labels in
-    # appearance order. This is what makes manually-renamed groups
-    # still pick up data even when the name no longer matches.
-    leftover_labels = [s for s in seen if s not in claimed]
-    leftover_styles = [i for i in range(n_styles) if i not in bindings]
-    for i, raw_label in zip(leftover_styles, leftover_labels):
-        bindings[i] = raw_label
-        claimed.add(raw_label)
+    bindings = bind_groups(seen, plot_style.groups)
+    claimed = set(bindings.values())
 
     # Assemble the result in PlotStyle.groups order.
     result: List[Tuple[str, pd.DataFrame, object]] = []
@@ -269,6 +246,37 @@ def get_groups(df: pd.DataFrame, plot_style) -> List[Tuple[str, pd.DataFrame, ob
                 continue
             result.append((raw_label, sub, gs))
     return result
+
+
+def bind_groups(labels: Sequence[str], groups: Sequence) -> Dict[int, str]:
+    """Which data label each group style stands for: ``{style index:
+    label}``, *labels* being the grouping values in order of first
+    appearance.
+
+    1. **By key** -- the value the group was made for in Edit plot, so a
+       renamed group stays on its samples wherever it is moved.
+    2. **By name** -- a group named after a value (every style saved
+       before the key, and the dialog's auto-filled ones).
+    3. **By position** -- the groups left take the labels left, in their
+       order: a renamed group from before the key, as it was drawn.
+    """
+    labels = [str(s) for s in labels]
+    present = set(labels)
+    bindings: Dict[int, str] = {}
+    claimed: set = set()
+    for attribute in ("key", "name"):
+        for i, gs in enumerate(groups):
+            if i in bindings:
+                continue
+            value = str(getattr(gs, attribute, None) or "").strip()
+            if value and value in present and value not in claimed:
+                bindings[i] = value
+                claimed.add(value)
+    leftover_labels = [s for s in labels if s not in claimed]
+    leftover_styles = [i for i in range(len(groups)) if i not in bindings]
+    for i, label in zip(leftover_styles, leftover_labels):
+        bindings[i] = label
+    return bindings
 
 
 def _should_shade(gs: object, options: "PlotOptions") -> bool:

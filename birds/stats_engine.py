@@ -144,6 +144,41 @@ def compute_descriptive_by_group(
     return summary.round(4)
 
 
+def by_group_long(by_group: pd.DataFrame,
+                  variables: Optional[Iterable[str]] = None) -> pd.DataFrame:
+    """:func:`compute_descriptive_by_group` one row per variable and
+    group -- ``Group``, then count, mean, sd, median, min and max.
+
+    The wide table gave each group a row and each variable six columns:
+    a hundred and seventy variables made a thousand columns, and the
+    ratios and anomalies, last in the order, sat beyond the eight
+    hundredth -- where Darío looked for them and did not find them.
+    *variables* keeps those listed, in the table's order; a variable a
+    group has no value of is left out for that group.
+    """
+    if by_group is None or by_group.empty:
+        return pd.DataFrame()
+    names = list(dict.fromkeys(c[0] for c in by_group.columns))
+    if variables is not None:
+        wanted = {str(v) for v in variables}
+        names = [n for n in names if str(n) in wanted]
+    rows, index = [], []
+    stats: List[str] = []
+    for name in names:
+        part = by_group[name]
+        stats = [str(c) for c in part.columns]
+        for group, values in part.iterrows():
+            if "count" in part.columns and not values.get("count", 0):
+                continue
+            index.append(str(name))
+            rows.append([str(group), *values.tolist()])
+    if not rows:
+        return pd.DataFrame()
+    table = pd.DataFrame(rows, index=index, columns=["Group", *stats])
+    table.index.name = "Variable"
+    return table
+
+
 # ---------------------------------------------------------------------------
 # Normalised concentrations, sample by sample
 # ---------------------------------------------------------------------------
@@ -265,6 +300,7 @@ def compute_paper_table(
     group_order: Optional[List[str]] = None,
     sd_sig: int = 2,
     show_range: bool = False,
+    show_sd: bool = True,
 ) -> pd.DataFrame:
     """Build a publication-ready ``mean ± 1σ (n)`` summary table.
 
@@ -284,6 +320,9 @@ def compute_paper_table(
 
     * *show_range* — add the group's ``[min–max]`` after the mean, quoted
       to the mean's decimals.
+    * *show_sd* — off, the cell is the mean alone, still quoted to the
+      decimals its standard deviation justifies (requested by Darío:
+      some tables give the values without the ± term).
 
     ``n`` is the count of **finite** values for that variable in that
     group, which is what a reader needs — it can legitimately differ
@@ -323,6 +362,8 @@ def compute_paper_table(
                 float(series.std(ddof=1)) if len(series) > 1 else np.nan,
                 len(series), sd_sig=sd_sig,
             )
+            if not show_sd:
+                cell = cell.split(" ± ")[0]
             if show_range and len(series) > 1:
                 dec = _cell_decimals(float(series.mean()),
                                      float(series.std(ddof=1)),

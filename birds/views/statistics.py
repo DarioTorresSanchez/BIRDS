@@ -36,6 +36,7 @@ from ..stats_engine import (
     compute_anomalies_extended,
     compute_chondrite_normalised,
     compute_correlation_matrix,
+    by_group_long,
     compute_descriptive_by_group,
     compute_descriptive_full,
     compute_paper_table,
@@ -161,6 +162,14 @@ NORM_KIND = "CIPW norm (wt %)"
 #: The headings the calculated columns are listed under, in this order.
 CALCULATED_KINDS = (RATIOS_KIND, ALTERATION_KIND, ANOMALIES_KIND,
                     CHONDRITE_KIND, PRIMITIVE_MANTLE_KIND, NORM_KIND)
+
+
+def paper_group_order(plot_style) -> List[str]:
+    """The groups' order in Edit plot, as the data values they stand for
+    (the Paper table's columns are those values)."""
+    return [str(getattr(g, "key", None) or g.name)
+            for g in getattr(plot_style, "groups", []) or []
+            if getattr(g, "key", None) or getattr(g, "name", None)]
 
 
 def calculated_columns(df: pd.DataFrame, ratios: Optional[pd.DataFrame],
@@ -400,8 +409,7 @@ class StatisticsView(QWidget):
 
         self.descriptive_table = self._make_table()
         self._add_tab("descriptive", self.descriptive_table, "Descriptive")
-        self.by_group_table = self._make_table()
-        self._add_tab("by_group", self.by_group_table, "By group")
+        self._add_tab("by_group", self._build_by_group_tab(), "By group")
         self._add_tab("paper", self._build_paper_tab(), "Paper table")
         self._add_tab("anomalies", self._build_anomalies_tab(),
                       "Anomalies & ratios")
@@ -494,7 +502,19 @@ class StatisticsView(QWidget):
             "Add each group's minimum and maximum after the mean, as "
             "[min–max], quoted to the mean's decimals.")
         self.paper_range_chk.toggled.connect(self._update_paper_table)
-        rl.addWidget(self.paper_range_chk)
+        self.paper_sd_chk = QCheckBox("± standard deviation")
+        self.paper_sd_chk.setChecked(True)
+        self.paper_sd_chk.setToolTip(
+            "Give each mean with its ± 1 standard deviation.  Untick for "
+            "the mean alone, still quoted to the decimals its standard "
+            "deviation justifies.")
+        self.paper_sd_chk.toggled.connect(self._update_paper_table)
+        options = QHBoxLayout()
+        options.setSpacing(12)
+        options.addWidget(self.paper_sd_chk)
+        options.addWidget(self.paper_range_chk)
+        options.addStretch(1)
+        rl.addLayout(options)
 
         export_row = QHBoxLayout()
         export_row.setSpacing(6)
@@ -516,6 +536,66 @@ class StatisticsView(QWidget):
         split.setSizes([220, 780])
         wl.addWidget(split, stretch=1)
         return wrap
+
+    # ------------------------------------------------------- By group
+    #: What By group can show, as (label, filter).  "majors" and
+    #: "traces" are the dataset's own columns; the others are the kinds
+    #: of the calculated ones.
+    BY_GROUP_FILTERS = (("All variables", "all"),
+                        ("Major elements", "majors"),
+                        ("Trace elements & others", "traces"),
+                        *((kind, kind) for kind in CALCULATED_KINDS))
+
+    def _build_by_group_tab(self) -> QWidget:
+        """By group: a row per variable and group, the statistics across,
+        and a choice of which variables -- the ratios and anomalies a
+        click away."""
+        wrap = QWidget()
+        v = QVBoxLayout(wrap)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(4)
+        row = QHBoxLayout()
+        row.addWidget(QLabel("Show:"))
+        self.by_group_kind_combo = QComboBox()
+        for label, key in self.BY_GROUP_FILTERS:
+            self.by_group_kind_combo.addItem(label, key)
+        self.by_group_kind_combo.setToolTip(
+            "Which variables to summarise by group: all of them, the "
+            "dataset's majors or traces, or one kind of calculated value "
+            "-- trace-element ratios, anomalies, normalised "
+            "concentrations, the CIPW norm.")
+        self.by_group_kind_combo.currentIndexChanged.connect(
+            self._fill_by_group)
+        row.addWidget(self.by_group_kind_combo)
+        row.addStretch(1)
+        v.addLayout(row)
+        self.by_group_table = self._make_table()
+        v.addWidget(self.by_group_table, stretch=1)
+        return wrap
+
+    def by_group_variables(self, which: str) -> Optional[List[str]]:
+        """The variables By group shows under filter *which*; None for
+        all of them."""
+        if which == "all" or self._by_group.empty:
+            return None
+        kinds = getattr(self, "_calculated_kinds", {}) or {}
+        names = list(dict.fromkeys(c[0] for c in self._by_group.columns))
+        if which == "majors":
+            return [n for n in names if n not in kinds and self._is_major(n)]
+        if which == "traces":
+            return [n for n in names
+                    if n not in kinds and not self._is_major(n)]
+        return [n for n in names if kinds.get(n) == which]
+
+    def by_group_display(self) -> pd.DataFrame:
+        """By group as the table shows it."""
+        combo = getattr(self, "by_group_kind_combo", None)
+        which = combo.currentData() if combo is not None else "all"
+        return by_group_long(self._by_group,
+                             self.by_group_variables(which or "all"))
+
+    def _fill_by_group(self, *_args) -> None:
+        self._fill_table(self.by_group_table, self.by_group_display())
 
     # ------------------------------------------------- paper-table helpers
     _MAJOR_OXIDES = ("SiO2", "TiO2", "Al2O3", "Fe2O3", "FeO", "FeOt",
@@ -556,7 +636,7 @@ class StatisticsView(QWidget):
         for header, names in blocks:
             if not names:
                 continue
-            parent = QTreeWidgetItem(self.paper_tree, [header])
+            parent = QTreeWidgetItem(self.paper_tree, [tr(header)])
             parent.setFlags(Qt.ItemFlag.ItemIsEnabled)
             font = parent.font(0)
             font.setBold(True)
@@ -694,14 +774,14 @@ class StatisticsView(QWidget):
             self._fill_table(self.paper_table, self._paper)
             return
         group_cols = getattr(self.plot_style, "group_columns", []) or []
-        order = [g.name for g in getattr(self.plot_style, "groups", [])
-                 if getattr(g, "name", None)]
+        order = paper_group_order(self.plot_style)
         self._paper = compute_paper_table(
             df,
             group_columns=group_cols,
             variables=self._paper_checked_variables() or None,
             group_order=order or None,
             show_range=self.paper_range_chk.isChecked(),
+            show_sd=self.paper_sd_chk.isChecked(),
         )
         self._fill_table(self.paper_table, self._paper)
 
@@ -1714,7 +1794,7 @@ class StatisticsView(QWidget):
         )
 
         self._fill_table(self.descriptive_table, self._descriptive)
-        self._fill_table(self.by_group_table, self._by_group)
+        self._fill_by_group()
         # Anomalies / ratios carry the sample label, and the split
         # checkbox only changes how they are rendered.
         self._refill_identity_tables()

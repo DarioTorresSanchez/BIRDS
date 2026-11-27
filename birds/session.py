@@ -116,7 +116,13 @@ class SessionState:
         for an actually-saved session; ``"isotopes"`` and
         ``"petrography"`` are present only when the user imported them.
     plot_style
-        Output of :py:meth:`PlotStyle.to_dict`.
+        Output of :py:meth:`PlotStyle.to_dict`: the style of the Data
+        sheet's plots.
+    sheet_styles
+        The Isotopes and Petrography sheets' own styles, by sheet
+        (``"isotopes"``, ``"petrography"``), for a sheet whose groups
+        were set apart in Edit plot; a sheet absent here follows the
+        Data sheet's style, as every sheet did before.
     views
         Mapping of view-module name → per-view state ``dict``.  See each
         view's ``serialize()`` for the schema.
@@ -134,6 +140,7 @@ class SessionState:
     version: int = SESSION_VERSION
     data: Dict[str, pd.DataFrame] = field(default_factory=dict)
     plot_style: dict = field(default_factory=dict)
+    sheet_styles: Dict[str, dict] = field(default_factory=dict)
     views: Dict[str, dict] = field(default_factory=dict)
     results: Dict[str, pd.DataFrame] = field(default_factory=dict)
     ui: dict = field(default_factory=dict)
@@ -221,6 +228,9 @@ def _write_zip(path: Path, state: SessionState) -> None:
         # Plot style
         if state.plot_style:
             _write_json(zf, "style/plot_style.json", state.plot_style)
+        for sheet, style in state.sheet_styles.items():
+            if style:
+                _write_json(zf, f"style/plot_style_{sheet}.json", style)
 
         # Per-view settings
         for name, view_state in state.views.items():
@@ -266,6 +276,11 @@ def _read_zip(zf: zipfile.ZipFile) -> SessionState:
     # 3. Plot style
     if "style/plot_style.json" in names:
         state.plot_style = _read_json(zf, "style/plot_style.json")
+    for name in names:
+        if (name.startswith("style/plot_style_")
+                and name.endswith(".json")):
+            sheet = Path(name).stem[len("plot_style_"):]
+            state.sheet_styles[sheet] = _read_json(zf, name)
 
     # 4. Views
     for name in names:

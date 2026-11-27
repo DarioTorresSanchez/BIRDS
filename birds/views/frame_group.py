@@ -43,6 +43,11 @@ _EMPTY: Bounds = ("", "", "", "")
 #: The key of the bounds shared by every panel of a figure.
 WHOLE = ""
 
+#: How the axis numbers are written, as (label, plot_frame code).
+NOTATION_CHOICES = (("As the diagram writes them", "auto"),
+                    ("Decimal (0.1, 1, 10)", "decimal"),
+                    ("Scientific (10⁻¹, 10⁰, 10¹)", "scientific"))
+
 #: The tick choices, as (label, plot_frame code).
 TICK_CHOICES = (("As the diagram draws them", "auto"),
                 ("Major only", "major"),
@@ -157,6 +162,28 @@ class FrameGroup(QGroupBox):
             "triangle has none.")
         form.addRow("Ticks:", self.ticks_combo)
 
+        self.tick_size = QDoubleSpinBox()
+        self.tick_size.setRange(0.0, 32.0)
+        self.tick_size.setSingleStep(0.5)
+        self.tick_size.setDecimals(1)
+        self.tick_size.setSuffix(" pt")
+        self.tick_size.setSpecialValueText(tr("Auto"))
+        self.tick_size.setMinimumWidth(130)
+        self.tick_size.setToolTip(
+            "Size of the numbers along the axes (and of a spider "
+            "diagram's element names).  Auto: as the diagram draws them.")
+        form.addRow("Axis numbers:", self.tick_size)
+
+        self.notation_combo = QComboBox()
+        for label, code in NOTATION_CHOICES:
+            self.notation_combo.addItem(label, code)
+        self.notation_combo.setToolTip(
+            "How the axis numbers are written: in decimals (0.1, 1, 10, "
+            "100) or in scientific notation (10⁻¹, 10⁰, 10¹ on a "
+            "logarithmic axis; 2×10³ on a linear one).  For the spider "
+            "diagrams and every logarithmic axis.")
+        form.addRow("Notation:", self.notation_combo)
+
         self.panel_combo = QComboBox()
         self.panel_combo.setToolTip(
             "Each panel of this diagram has its own axes, and its own "
@@ -198,6 +225,8 @@ class FrameGroup(QGroupBox):
         self.text_size.valueChanged.connect(self._on_text_size)
         self.plain_chk.toggled.connect(self._on_style)
         self.ticks_combo.currentIndexChanged.connect(self._on_style)
+        self.tick_size.valueChanged.connect(self._on_style)
+        self.notation_combo.currentIndexChanged.connect(self._on_style)
         for edit in (self.x_min, self.x_max, self.y_min, self.y_max):
             edit.editingFinished.connect(self._on_edited)
         self.reset_btn.clicked.connect(self.reset_limits)
@@ -226,17 +255,21 @@ class FrameGroup(QGroupBox):
         x0, x1, y0, y1 = (_number(t) for t in bounds)
         return FrameSettings(text_size=float(self.text_size.value()),
                              x_min=x0, x_max=x1, y_min=y0, y_max=y1,
-                             plain=self.plain_chk.isChecked(),
-                             ticks=self._ticks())
+                             **self._look())
 
     def _ticks(self) -> str:
         return self.ticks_combo.currentData() or "auto"
 
+    def _look(self) -> dict:
+        """Background, ticks and axis numbers: the view's, every panel."""
+        return dict(plain=self.plain_chk.isChecked(), ticks=self._ticks(),
+                    tick_size=float(self.tick_size.value()),
+                    notation=self.notation_combo.currentData() or "auto")
+
     def _style(self) -> FrameSettings:
         """The settings that go to the whole figure, not a panel."""
         return FrameSettings(text_size=float(self.text_size.value()),
-                             plain=self.plain_chk.isChecked(),
-                             ticks=self._ticks())
+                             **self._look())
 
     def _stored(self, panel: str) -> Bounds:
         self._store_edits()
@@ -451,6 +484,8 @@ class FrameGroup(QGroupBox):
         return {"text_size": float(self.text_size.value()),
                 "plain": self.plain_chk.isChecked(),
                 "ticks": self._ticks(),
+                "tick_size": float(self.tick_size.value()),
+                "notation": self.notation_combo.currentData() or "auto",
                 "limits": limits}
 
     def restore(self, state: Optional[dict]) -> None:
@@ -465,6 +500,12 @@ class FrameGroup(QGroupBox):
             self.plain_chk.setChecked(bool(state.get("plain", False)))
             index = self.ticks_combo.findData(state.get("ticks", "auto"))
             self.ticks_combo.setCurrentIndex(max(index, 0))
+            tick_size = state.get("tick_size")
+            self.tick_size.setValue(float(tick_size) if isinstance(
+                tick_size, (int, float)) else 0.0)
+            index = self.notation_combo.findData(
+                state.get("notation", "auto"))
+            self.notation_combo.setCurrentIndex(max(index, 0))
             self._bounds = {}
             for ctx, table in (state.get("limits") or {}).items():
                 if not isinstance(table, dict):

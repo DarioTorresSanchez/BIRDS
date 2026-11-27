@@ -216,9 +216,9 @@ class AdjustedMajorsBox(QGroupBox):
         self.check.setChecked(on)
         self.check.blockSignals(False)
         if on:
-            how = describe_adjustment(data.adjust_settings)
-            text = (f"<span style='color:#1f4e99'><b>● Adjusted</b></span> "
-                    f"— {how}. The analysed values are kept.")
+            how = describe_adjustment(data.adjust_settings, tr)
+            text = tr("<span style='color:#1f4e99'><b>● Adjusted</b></span> "
+                      "— {how}. The analysed values are kept.").format(how=how)
         elif available:
             text = ("<span style='color:#5b6478'><b>● As analysed.</b></span> "
                     "Adjusted copies exist; tick to plot them.")

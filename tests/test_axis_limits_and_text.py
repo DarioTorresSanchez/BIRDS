@@ -628,3 +628,85 @@ def test_every_panel_of_a_view_takes_the_background(window, qapp):
     for ax in axes:
         assert not any(line.get_visible() for line in ax.get_xgridlines())
         assert _minor_ticks(ax.xaxis) == 0
+
+
+# ---------------------------------------------------------------------------
+# The axis numbers: size and notation
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("value, text", [(0.001, "0.001"), (0.5, "0.5"),
+                                         (20.0, "20"), (1000.0, "1000"),
+                                         (0.30000000000000004, "0.3"),
+                                         (0.0, "0")])
+def test_numbers_written_in_decimals(value, text):
+    assert plot_frame.decimal_text(value) == text
+
+
+@pytest.mark.parametrize("value, text", [(1000.0, r"$10^{3}$"),
+                                         (2500.0, r"$2.5\times10^{3}$"),
+                                         (0.01, r"$10^{-2}$"),
+                                         (0.0, "0")])
+def test_numbers_written_in_scientific_notation(value, text):
+    assert plot_frame.scientific_text(value) == text
+
+
+def _log_figure():
+    fig = Figure()
+    ax = fig.add_subplot(111)
+    ax.plot([0, 1], [0.1, 1000])
+    ax.set_yscale("log")
+    ax.set_ylim(0.1, 1000)
+    return fig, ax
+
+
+def _labels(fig, axis):
+    fig.canvas.draw()
+    return [t.get_text() for t in axis.get_ticklabels() if t.get_text()]
+
+
+def test_a_log_axis_in_decimals(qapp):
+    fig, ax = _log_figure()
+    plot_frame.apply(fig, FrameSettings(notation="decimal"))
+    labels = _labels(fig, ax.yaxis)
+    assert {"0.1", "1", "10", "100", "1000"} <= set(labels)
+    assert not any("$" in t for t in labels)
+
+
+def test_a_log_axis_in_scientific_notation(qapp):
+    fig, ax = _log_figure()
+    plot_frame.apply(fig, FrameSettings(notation="decimal"))
+    plot_frame.apply(fig, FrameSettings(notation="scientific"))
+    labels = _labels(fig, ax.yaxis)
+    assert labels and all("10^" in t for t in labels)
+
+
+def test_a_linear_axis_in_scientific_notation(qapp):
+    fig = Figure()
+    ax = fig.add_subplot(111)
+    ax.plot([0, 4000], [0, 1])
+    ax.set_xlim(0, 4000)
+    plot_frame.apply(fig, FrameSettings(notation="scientific"))
+    labels = _labels(fig, ax.xaxis)
+    assert "0" in labels and r"$2\times10^{3}$" in labels
+
+
+def test_the_numbers_size_and_names_kept_as_names(qapp):
+    fig, ax = _figure()
+    coordinates.attach(ax, coordinates.categorical(["La", "Ce", "Nd"]))
+    ax.set_xticks([0, 1, 2], ["La", "Ce", "Nd"])
+    plot_frame.apply(fig, FrameSettings(tick_size=14, notation="decimal"))
+    fig.canvas.draw()
+    assert [t.get_text() for t in ax.get_xticklabels()] == ["La", "Ce", "Nd"]
+    assert all(t.get_fontsize() == 14 for t in ax.get_xticklabels())
+    assert all(t.get_fontsize() == 14 for t in ax.get_yticklabels())
+
+
+def test_the_numbers_settings_survive_a_session(qapp):
+    from birds.views.frame_group import FrameGroup
+    box = FrameGroup()
+    box.tick_size.setValue(11)
+    box.notation_combo.setCurrentIndex(box.notation_combo.findData("decimal"))
+    other = FrameGroup()
+    other.restore(box.state())
+    settings = other.settings()
+    assert settings.tick_size == 11 and settings.notation == "decimal"

@@ -510,13 +510,16 @@ def with_adjusted_majors(df: Optional[pd.DataFrame]
     return out
 
 
-def describe_adjustment(settings: Optional[dict]) -> str:
+def describe_adjustment(settings: Optional[dict],
+                        translate=None) -> str:
     """How the twins were made, in words: "anhydrous (volatile-free) to
-    100 wt %, Fe₂O₃/FeO after Middlemost (1989)"."""
+    100 wt %, Fe₂O₃/FeO after Middlemost (1989)" -- each part passed
+    through *translate* (the interface's ``tr``) when given."""
+    translate = translate or (lambda text: text)
     if not settings:
-        return "settings not recorded"
-    mode = ADJUST_LABELS.get(settings.get("mode", ""), "")
-    iron = IRON_LABELS.get(settings.get("iron", ""), "")
+        return translate("settings not recorded")
+    mode = translate(ADJUST_LABELS.get(settings.get("mode", ""), ""))
+    iron = translate(IRON_LABELS.get(settings.get("iron", ""), ""))
     iron = iron.format(ratio=float(settings.get("ratio", 0.15)))
     return ", ".join(part for part in (mode, iron) if part)
 

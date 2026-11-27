@@ -622,6 +622,29 @@ class IsotopesView(QWidget):
     # back to the main Data sheet for backward compatibility (e.g. when
     # the user imports a single-sheet CSV).
     # ------------------------------------------------------------------
+    # ------------------------------------------------------------------
+    # The sheet's own style
+    # ------------------------------------------------------------------
+    #: The style Edit plot set for this sheet apart from the Data
+    #: sheet's (requested by Darío: changing the Isotopes groups must not
+    #: change the others), or None to follow the Data sheet's.
+    sheet_style = None
+
+    @property
+    def plot_style(self):
+        """The style of what this view draws: the Isotopes sheet's own,
+        when it has one and the sheet is loaded; else the Data sheet's
+        (the sheet absent, the view draws the Data sheet)."""
+        own = self.sheet_style
+        sheet = getattr(self.data, "isotopes_df", None)
+        if own is not None and sheet is not None and not sheet.empty:
+            return own
+        return self._data_style
+
+    @plot_style.setter
+    def plot_style(self, style) -> None:
+        self._data_style = style
+
     def _active_df(self):
         df = getattr(self.data, "isotopes_df", None)
         if df is not None and not df.empty:

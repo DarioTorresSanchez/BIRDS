@@ -1,4 +1,10 @@
-"""Configure marker size, transparency, sample groups and styling."""
+"""Configure marker size, transparency, sample groups and styling.
+
+Each sheet of the workbook keeps a style of its own: the dialog shows a
+tab for the Data sheet and one for each of the Isotopes and Petrography
+sheets loaded, so the groups set for the isotopes do not change the
+others' (requested by Darío).
+"""
 
 from __future__ import annotations
 
@@ -20,6 +26,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QSpinBox,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -90,9 +97,12 @@ class GroupRow(QWidget):
         show_markers: bool = True,
         shaded: bool = False,
         size: Optional[float] = None,
+        key: Optional[str] = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
+        #: The data value the row stands for; moves with the row.
+        self.key = key
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(6)
@@ -203,6 +213,7 @@ class GroupRow(QWidget):
             show_markers=self.show_markers_chk.isChecked(),
             shaded=self.shaded_chk.isChecked(),
             size=self.size_spin.value() or None,
+            key=self.key,
         )
 
 
@@ -210,8 +221,9 @@ class GroupRow(QWidget):
 # Main dialog
 # ---------------------------------------------------------------------------
 
-class EditPlotDialog(QDialog):
-    """Edit ``PlotStyle`` interactively. Use :meth:`updated_style` on accept."""
+class StylePage(QWidget):
+    """The editor of one sheet's ``PlotStyle``: marker size and
+    transparency, grouping columns and the groups' rows."""
 
     def __init__(
         self,
@@ -220,8 +232,6 @@ class EditPlotDialog(QDialog):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Edit plot style")
-        self.resize(800, 660)
 
         self._df = dataframe if isinstance(dataframe, pd.DataFrame) else None
         column_names: list[str] = (
@@ -229,19 +239,17 @@ class EditPlotDialog(QDialog):
         )
         self._initial_groups = list(style.groups)
         self._initial_columns = list(style.group_columns)
+        # The samples each group stands for now -- by key, name or
+        # position, as the plots bind them -- so a row carries them
+        # however it is renamed or moved.
+        from ..diagrams.templates.base import bind_groups
+        self._initial_keys = bind_groups(
+            self._unique_labels(self._initial_columns), self._initial_groups)
         self._programmatic = False  # guard against re-entrant auto-fill
 
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(12)
-
-        intro = QLabel(
-            "Configure marker style, colours and grouping used by every "
-            "plot in B.I.R.D.S. Pick up to three columns to group your "
-            "samples — names auto-fill from the data, you can still edit them."
-        )
-        intro.setWordWrap(True)
-        intro.setStyleSheet("color: #444;")
-        layout.addWidget(intro)
 
         # ---- Marker style ------------------------------------------------
         marker_box = QGroupBox("Marker style")
@@ -275,7 +283,7 @@ class EditPlotDialog(QDialog):
                 else f"Grouping column {i + 1} (optional):"
             )
             lbl = QLabel(label_text)
-            lbl.setFixedWidth(190)
+            lbl.setMinimumWidth(190)    # wider when the language needs it
             row.addWidget(lbl)
             combo = QComboBox()
             combo.addItem("(none)", "")
@@ -387,15 +395,13 @@ class EditPlotDialog(QDialog):
             self._rebuild_group_rows(self.n_groups_spin.value())
 
         layout.addWidget(groups_box, stretch=1)
+        # As it opened -- filled from the data or not -- to tell a page
+        # the user changed from one merely looked at.
+        self._opened = self.updated_style().to_dict()
 
-        # ---- Buttons -----------------------------------------------------
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok
-            | QDialogButtonBox.StandardButton.Cancel
-        )
-        buttons.accepted.connect(self.accept)
-        buttons.rejected.connect(self.reject)
-        layout.addWidget(buttons)
+    def changed(self) -> bool:
+        """Whether the user changed anything on this page."""
+        return self.updated_style().to_dict() != self._opened
 
     # -------------------------------------------------------------- helpers
     def _selected_columns(self) -> list[str]:
@@ -453,7 +459,10 @@ class EditPlotDialog(QDialog):
         self._rebuild_group_rows(self.n_groups_spin.value())
 
     def _unique_labels(self, cols: list[str]) -> list[str]:
-        if self._df is None or self._df.empty or not cols:
+        if self._df is None or self._df.empty:
+            return []
+        cols = [c for c in cols if c in self._df.columns]
+        if not cols:
             return []
         sub = self._df[cols]
         if len(cols) == 1:
@@ -502,7 +511,8 @@ class EditPlotDialog(QDialog):
              row.visible_chk.isChecked(),
              row.show_markers_chk.isChecked(),
              row.shaded_chk.isChecked(),
-             row.size_spin.value() or None)
+             row.size_spin.value() or None,
+             row.key)
             for row in self._group_rows
         ]
         while self.rows_container.count():
@@ -518,13 +528,14 @@ class EditPlotDialog(QDialog):
         for i in range(count):
             # Decide name / color / marker / flags for this row
             if names is not None and i < len(names):
-                name = names[i]
+                name = key = names[i]           # filled from the data
             elif i < len(current):
-                name = current[i][0]
+                name, key = current[i][0], current[i][7]
             elif i < len(self._initial_groups):
                 name = self._initial_groups[i].name
+                key = self._initial_keys.get(i)
             else:
-                name = f"Group {i + 1}"
+                name, key = f"Group {i + 1}", None
 
             if i < len(current):
                 color, marker = current[i][1], current[i][2]
@@ -543,7 +554,7 @@ class EditPlotDialog(QDialog):
 
             row = GroupRow(i, name, color, marker, visible=visible,
                             show_markers=show_markers, shaded=shaded,
-                            size=size)
+                            size=size, key=key)
             # Bind the ↑/↓ buttons to dialog-level reorder; ``row=row`` in
             # the lambda captures the actual GroupRow instance instead of
             # the loop variable.
@@ -592,3 +603,87 @@ class EditPlotDialog(QDialog):
             group_columns=self._selected_columns(),
             groups=[row.to_style(i) for i, row in enumerate(self._group_rows)],
         )
+
+
+class EditPlotDialog(QDialog):
+    """Edit the plot styles.  Use :meth:`updated_style` (the Data
+    sheet's) or :meth:`updated_styles` (every sheet's) on accept.
+
+    *sheets* lists the other sheets with a style of their own, as
+    ``(key, tab title, style, dataframe)``: each gets a tab, with the
+    grouping columns and groups of its own rows.  Without them the
+    dialog is the Data sheet's editor alone, as it always was.  The
+    Data page's controls are reachable on the dialog itself
+    (``dialog.n_groups_spin``…).
+    """
+
+    def __init__(
+        self,
+        style: PlotStyle,
+        dataframe: Optional[pd.DataFrame] = None,
+        parent: QWidget | None = None,
+        *,
+        sheets=(),
+    ) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("Edit plot style")
+        self.resize(820, 700)
+        layout = QVBoxLayout(self)
+        layout.setSpacing(12)
+
+        intro = QLabel(
+            "Configure marker style, colours and grouping used by every "
+            "plot in B.I.R.D.S. Pick up to three columns to group your "
+            "samples — names auto-fill from the data, you can still edit them."
+        )
+        intro.setWordWrap(True)
+        intro.setStyleSheet("color: #444;")
+        layout.addWidget(intro)
+
+        self.pages = {"data": StylePage(style, dataframe)}
+        self.tabs = None
+        if sheets:
+            note = QLabel(
+                "Each sheet of the workbook has its own groups, colours "
+                "and symbols: the Isotopes and Petrography tabs style the "
+                "diagrams drawn from those sheets and leave the others as "
+                "they are.")
+            note.setWordWrap(True)
+            note.setStyleSheet("color: #5b6478; font-size: 11px;")
+            layout.addWidget(note)
+            self.tabs = QTabWidget()
+            self.tabs.addTab(self.pages["data"], "Data")
+            for key, title, sheet_style, sheet_df in sheets:
+                page = StylePage(sheet_style, sheet_df)
+                self.pages[key] = page
+                self.tabs.addTab(page, title)
+            layout.addWidget(self.tabs, stretch=1)
+        else:
+            layout.addWidget(self.pages["data"], stretch=1)
+
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok
+            | QDialogButtonBox.StandardButton.Cancel
+        )
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+    def __getattr__(self, name):
+        # The Data page's controls, on the dialog as they always were.
+        pages = self.__dict__.get("pages")
+        if pages and "data" in pages:
+            return getattr(pages["data"], name)
+        raise AttributeError(name)
+
+    def updated_style(self) -> PlotStyle:
+        """The Data sheet's style."""
+        return self.pages["data"].updated_style()
+
+    def updated_styles(self) -> dict:
+        """Every sheet's style, by sheet: ``"data"``, ``"isotopes"``…"""
+        return {key: page.updated_style() for key, page in self.pages.items()}
+
+    def changed_sheets(self) -> set:
+        """The sheets whose page the user changed."""
+        return {key for key, page in self.pages.items() if page.changed()}

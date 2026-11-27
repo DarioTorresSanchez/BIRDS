@@ -112,6 +112,14 @@ class GroupStyle:
         The group's symbol size in points, to make one group stand out
         from the rest.  ``None`` (the default) follows the Point size
         of the whole plot.
+    key
+        The value of the grouping column(s) the group stands for -- its
+        samples.  The name is what the legend shows and can be anything;
+        the key keeps the group on its own samples when it is renamed
+        and moved.  Without it a renamed group was bound to the samples
+        by its position, and moving it in Edit plot left its colour and
+        symbol on the samples of the group that took its place
+        (reported by Darío).  ``None`` in styles from before the key.
     """
 
     name: str
@@ -121,6 +129,7 @@ class GroupStyle:
     show_markers: bool = True
     shaded: bool = False
     size: Optional[float] = None
+    key: Optional[str] = None
 
 
 @dataclass
@@ -184,6 +193,7 @@ class PlotStyle:
                     "show_markers": g.show_markers,
                     "shaded": g.shaded,
                     "size": g.size,
+                    "key": g.key,
                 }
                 for g in self.groups
             ],
@@ -201,6 +211,8 @@ class PlotStyle:
                 show_markers=g.get("show_markers", True),
                 shaded=g.get("shaded", False),
                 size=_size_or_none(g.get("size")),
+                key=(str(g["key"]) if g.get("key") not in (None, "")
+                     else None),
             )
             for i, g in enumerate(data.get("groups", []))
         ]
@@ -226,7 +238,7 @@ class PlotStyle:
             GroupStyle(
                 name=g.name, color=g.color, marker=g.marker,
                 visible=g.visible, show_markers=g.show_markers, shaded=g.shaded,
-                size=g.size,
+                size=g.size, key=g.key,
             )
             for g in other.groups
         ]

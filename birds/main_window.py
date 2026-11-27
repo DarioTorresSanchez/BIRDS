@@ -82,6 +82,9 @@ class BirdsMainWindow(QMainWindow):
         # ---- shared state ---------------------------------------------------
         self.data = DataManager()
         self.style = PlotStyle()
+        # The Isotopes and Petrography sheets' own styles, set apart in
+        # Edit plot; None follows the Data sheet's style (self.style).
+        self.sheet_styles: dict = {"isotopes": None, "petrography": None}
 
         # ---- views ----------------------------------------------------------
         self.welcome = WelcomeView()
@@ -863,16 +866,46 @@ class BirdsMainWindow(QMainWindow):
                 "analysed values are kept.").format(n=n))
             self.mark_dirty()
 
+    #: The sheets with a style of their own, as (key, data attribute,
+    #: Edit plot tab title).
+    STYLED_SHEETS = (("isotopes", "isotopes_df", "Isotopes"),
+                     ("petrography", "petrography_df", "Petrography"))
+
+    def _push_sheet_styles(self) -> None:
+        """Hand the Isotopes and Petrography views their sheet's style."""
+        self.isotopes.sheet_style = self.sheet_styles.get("isotopes")
+        self.petrography.sheet_style = self.sheet_styles.get("petrography")
+
     def on_edit_plot(self) -> None:
-        # Pass a virtual "union" df that carries every column the user
-        # might want to group by, even if it only lives in the Isotopes
-        # or Petrography sheet.  Group / Sample_Label are now standard
-        # columns in all three sheets, but the user might add custom
-        # grouping columns later.
-        union_df = self._union_columns_for_grouping()
-        dlg = EditPlotDialog(self.style, union_df, self)
+        # A tab per sheet loaded: the Data sheet's style, and the
+        # Isotopes and Petrography sheets' own -- each grouped on its own
+        # rows, so setting the isotopes' groups leaves the others alone
+        # (requested by Darío).  A sheet never set apart opens on a copy
+        # of the Data style, and stays with it unless its tab is changed.
+        from .plot_style import PlotStyle
+        sheets, inherited = [], set()
+        for key, attribute, title in self.STYLED_SHEETS:
+            sheet = getattr(self.data, attribute, None)
+            if sheet is None or sheet.empty:
+                continue
+            own = self.sheet_styles.get(key)
+            if own is None:
+                inherited.add(key)
+            start = own if own is not None else PlotStyle.from_dict(
+                self.style.to_dict())
+            sheets.append((key, title, start, sheet))
+        dlg = EditPlotDialog(self.style, self.data.df, self, sheets=sheets)
         if dlg.exec() == EditPlotDialog.DialogCode.Accepted:
-            self.style = dlg.updated_style()
+            styles = dlg.updated_styles()
+            changed = dlg.changed_sheets()
+            for key, _attribute, _title in self.STYLED_SHEETS:
+                if key not in styles:
+                    continue
+                if key in inherited and key not in changed:
+                    continue                # untouched: follows Data
+                self.sheet_styles[key] = styles[key]
+            self._push_sheet_styles()
+            self.style = styles["data"]
             # Push the new style reference into every view that holds its
             # own copy. Skipping any view here would leave it rendering
             # with the stale order / colours next time the user opens it.
@@ -887,6 +920,8 @@ class BirdsMainWindow(QMainWindow):
             self.bivariate.update_plot()
             self.spider.update_plot()
             self.tectonic.update_plot()
+            self.isotopes.update_plot()
+            self.petrography.update_plot()
             # Rebuild the per-group checkbox lists across every view so
             # they reflect the new group names / count.
             self._wire_grouping_groups()
@@ -897,34 +932,6 @@ class BirdsMainWindow(QMainWindow):
                     n=self.style.n_groups, cols=cols,
                     size=self.style.point_size, alpha=self.style.alpha))
             self.mark_dirty()
-
-    def _union_columns_for_grouping(self):
-        """Return a tiny DataFrame whose columns are the union of all
-        three sheets' columns.  Used to seed Edit plot's grouping
-        dropdown so the user can pick a column that lives only on the
-        Isotopes or Petrography sheet.
-        """
-        import pandas as pd
-        frames = []
-        for df in (self.data.df,
-                   getattr(self.data, "isotopes_df", None),
-                   getattr(self.data, "petrography_df", None)):
-            if df is not None and not df.empty:
-                frames.append(df)
-        if not frames:
-            return None
-        # Preserve order: main sheet's columns first, then any new ones
-        # from the extras.
-        seen = []
-        for df in frames:
-            for c in df.columns:
-                if c not in seen:
-                    seen.append(c)
-        # Concatenate row-wise so any sample with a Group value (in any
-        # sheet) is visible to EditPlot's "unique values per column"
-        # auto-populate routine.
-        aligned = [df.reindex(columns=seen) for df in frames]
-        return pd.concat(aligned, ignore_index=True)
 
     def on_save_file(self) -> None:
         if not self.data.is_loaded:
@@ -986,8 +993,11 @@ class BirdsMainWindow(QMainWindow):
         if sections_flags["descriptive"]:
             sections["Descriptive statistics"] = compute_descriptive_full(
                 stats_df)
-            by_grp = compute_descriptive_by_group(
-                stats_df, self.style.group_columns or [])
+            # A row per variable and group, as the view shows it (the
+            # wide table ran to a thousand columns).
+            from .stats_engine import by_group_long
+            by_grp = by_group_long(compute_descriptive_by_group(
+                stats_df, self.style.group_columns or []))
             if not by_grp.empty:
                 sections["By group"] = by_grp
             # Publication-ready mean ± 1σ (n) summary, honouring the
@@ -999,17 +1009,20 @@ class BirdsMainWindow(QMainWindow):
                                  None)
                 if callable(picker):
                     variables = picker() or None
-                order = [g.name for g in (self.style.groups or [])
-                         if getattr(g, "name", None)]
+                from .views.statistics import paper_group_order
+                order = paper_group_order(self.style)
                 paper = compute_paper_table(
                     stats_df,
                     group_columns=self.style.group_columns or [],
                     variables=variables,
                     group_order=order or None,
                     show_range=self.statistics.paper_range_chk.isChecked(),
+                    show_sd=self.statistics.paper_sd_chk.isChecked(),
                 )
                 if not paper.empty:
-                    sections["Paper table (mean ± 1SD)"] = paper
+                    sections["Paper table (mean ± 1SD)"
+                             if self.statistics.paper_sd_chk.isChecked()
+                             else "Paper table (mean)"] = paper
             except Exception:                              # noqa: BLE001
                 pass
         if sections_flags["anomalies"]:
@@ -1294,6 +1307,9 @@ class BirdsMainWindow(QMainWindow):
         return SessionState(
             data=data,
             plot_style=self.style.to_dict(),
+            sheet_styles={key: style.to_dict()
+                          for key, style in self.sheet_styles.items()
+                          if style is not None},
             views=views,
             results=results,
             ui=ui,
@@ -1342,9 +1358,16 @@ class BirdsMainWindow(QMainWindow):
                     self.data.bdl_limits[key] = limits.astype(float)
 
             # Style — mutate in place so views keep their reference.
+            from .plot_style import PlotStyle
             if state.plot_style:
-                from .plot_style import PlotStyle
                 self.style.copy_from(PlotStyle.from_dict(state.plot_style))
+            # The sheets' own styles; a session from before them has
+            # none, and every sheet follows the Data style as it did.
+            self.sheet_styles = {
+                key: (PlotStyle.from_dict(state.sheet_styles[key])
+                      if state.sheet_styles.get(key) else None)
+                for key, _attribute, _title in self.STYLED_SHEETS}
+            self._push_sheet_styles()
 
             # A session is a whole new dataset: clear the leftovers from
             # whatever was loaded before it.
@@ -1424,6 +1447,9 @@ class BirdsMainWindow(QMainWindow):
             self.data.petrography_df = None
             from .plot_style import PlotStyle
             self.style.copy_from(PlotStyle())
+            self.sheet_styles = {key: None for key, _a, _t
+                                 in self.STYLED_SHEETS}
+            self._push_sheet_styles()
             # Refresh views that re-populate combos / lists from the
             # (now empty) dataset, so stale entries from the previous
             # session disappear cleanly.
@@ -1586,7 +1612,9 @@ class BirdsMainWindow(QMainWindow):
             # Bivariate keep two — one per Individual / Paired panel).
             from .views.widgets import GroupingGroup
             for gg in view.findChildren(GroupingGroup):
-                gg.set_groups(self.style)
+                # The view's own style: the Isotopes and Petrography
+                # sheets may have one apart from the Data sheet's.
+                gg.set_groups(getattr(view, "plot_style", None) or self.style)
                 slot = getattr(view, slot_name, None)
                 if slot is not None:
                     # blockSignals during connect would be wrong here —
