@@ -38,6 +38,15 @@ including what is still unverified.
   a spider diagram takes them on Y; on the map they are longitude and
   latitude and the kriging and scale bar are built on them. Saved with
   the session.
+- **Linear or logarithmic axes in every plot** (requested by Darío):
+  Scale, X and Y each Auto, Linear or Log, in the plot's box —
+  Classification, Tectonic, Isotopes, Petrography, Norm, Statistics.
+  The diagram's fields and lines are redrawn through enough points to
+  keep the course they have on the scale they were drawn on (a log-log
+  power law stays one on linear axes); on a log axis the samples at or
+  below 0 fall off the frame, flagged and counted. Kept per diagram and
+  in the session. Bivariate and Spider keep their Log scale boxes; an
+  axis with a second scale (Sr-Nd's ε) and the map keep theirs.
 - **One plot style per sheet** (requested by Darío). With an Isotopes
   or Petrography sheet loaded, Edit plot has a tab for each sheet —
   Data, Isotopes, Petrography — with its own grouping columns, groups,

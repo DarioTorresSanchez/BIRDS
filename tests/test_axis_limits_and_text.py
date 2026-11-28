@@ -710,3 +710,151 @@ def test_the_numbers_settings_survive_a_session(qapp):
     other.restore(box.state())
     settings = other.settings()
     assert settings.tick_size == 11 and settings.notation == "decimal"
+
+
+# ---------------------------------------------------------------------------
+# The scale: linear or logarithmic
+# ---------------------------------------------------------------------------
+
+def _boundary_figure():
+    """A field boundary straight in the data from (1, 1) to (100, 50),
+    and samples, one at x = 0."""
+    fig = Figure()
+    ax = fig.add_subplot(111)
+    ax.plot([1, 100], [1, 50], color="k")
+    ax.scatter([0, 10, 50], [5, 10, 20], label="Group")
+    ax.set_xlim(0, 110)
+    ax.set_ylim(0, 60)
+    return fig, ax
+
+
+def test_an_axis_goes_logarithmic_and_its_zero_limit_moves(qapp):
+    fig, ax = _boundary_figure()
+    result = plot_frame.apply(fig, FrameSettings(x_scale="log"))
+    assert ax.get_xscale() == "log"
+    assert ax.get_yscale() == "linear"
+    low, high = ax.get_xlim()
+    assert 0 < low < 1 and high == 110
+    # the placeholders show the frame on the new scale
+    assert result.auto_limits[0][0] == pytest.approx(low)
+
+
+def test_a_boundary_keeps_its_true_course_on_the_new_scale(qapp):
+    import numpy as np
+    fig, ax = _boundary_figure()
+    plot_frame.apply(fig, FrameSettings(x_scale="log"))
+    xs, ys = (np.asarray(v, dtype=float) for v in ax.lines[0].get_data())
+    assert len(xs) > 2                      # redrawn through many points
+    # every point still on the straight line of the data
+    assert np.allclose(ys, 1 + (xs - 1) * 49 / 99)
+
+
+def test_markers_stay_where_they_were(qapp):
+    fig = Figure()
+    ax = fig.add_subplot(111)
+    line, = ax.plot([1, 2, 3], [10, 100, 1000], marker="o")
+    plot_frame.apply(fig, FrameSettings(y_scale="log"))
+    marks = line.get_markevery()
+    xs = line.get_xdata()
+    assert [xs[i] for i in marks] == [1, 2, 3]
+
+
+def test_a_sample_at_zero_falls_off_a_logarithmic_frame(qapp):
+    fig, ax = _boundary_figure()
+    result = plot_frame.apply(fig, FrameSettings(x_scale="log"))
+    marks = [line for line in ax.lines
+             if line.get_label() == plot_frame.OFFFRAME_LABEL]
+    assert len(marks) == 1
+    assert result.frame[0][0] > 0           # the tally reads this frame
+
+
+def test_a_log_diagram_goes_linear(qapp):
+    from birds.diagrams.registry import get_diagram
+    from birds.diagrams.templates.base import PlotOptions
+    from birds.plot_style import PlotStyle
+    fig = Figure()
+    diagram = get_diagram("pearce2008_thyb_nbyb")
+    diagram.plot(fig, None, PlotStyle(), PlotOptions())
+    ax = fig.axes[0]
+    assert ax.get_xscale() == "log"
+    plot_frame.apply(fig, FrameSettings(x_scale="linear",
+                                        y_scale="linear"))
+    assert (ax.get_xscale(), ax.get_yscale()) == ("linear", "linear")
+
+
+def test_a_triangle_has_no_scale_to_change(qapp):
+    from birds.diagrams.registry import get_diagram
+    from birds.diagrams.templates.base import PlotOptions
+    from birds.plot_style import PlotStyle
+    from birds.views.frame_group import FrameGroup
+    fig = Figure()
+    get_diagram("afm").plot(fig, None, PlotStyle(), PlotOptions())
+    plot_frame.apply(fig, FrameSettings(x_scale="log", y_scale="log"))
+    assert fig.axes[0].get_xscale() == "linear"
+    box = FrameGroup()
+    box.apply(fig)
+    assert not box.x_scale.isEnabled() and not box.y_scale.isEnabled()
+
+
+def test_the_scale_belongs_to_its_diagram_and_its_session(qapp):
+    from birds.views.frame_group import FrameGroup
+    box = FrameGroup()
+    box.set_context("tas")
+    box.y_scale.setCurrentIndex(box.y_scale.findData("log"))
+    box.set_context("afm")
+    assert box.settings().y_scale == "auto"
+    box.set_context("tas")
+    assert box.settings().y_scale == "log"
+    other = FrameGroup()
+    other.restore(box.state())
+    other.set_context("tas")
+    assert other.settings().y_scale == "log"
+
+
+def test_views_with_log_boxes_of_their_own_hide_the_scale(window):
+    assert window.bivariate._individual.frame_grp.scale_row.isHidden()
+    assert window.map.frame_grp.scale_row.isHidden()
+    assert not window.classification.frame_grp.scale_row.isHidden()
+
+
+def test_tas_on_a_log_y_counts_what_the_scale_leaves_out(window, qapp):
+    window._open_classification_family("volcanic")
+    view = window.classification
+    _show(window, view, qapp)
+    _select(view.diagram_combo, "tas_volcanic")
+    view.frame_grp.y_scale.setCurrentIndex(
+        view.frame_grp.y_scale.findData("log"))
+    view.update_plot()
+    ax = view.canvas.figure.axes[0]
+    assert ax.get_yscale() == "log"
+    assert ax.get_ylim()[0] > 0
+
+
+def test_a_log_log_boundary_stays_a_power_law_on_linear_axes(qapp):
+    """Pearce's array is straight on log-log axes; on linear ones it is
+    a curve -- not the straight chord between its ends."""
+    import numpy as np
+    fig = Figure()
+    ax = fig.add_subplot(111)
+    ax.plot([1, 100], [0.1, 10], color="k")       # y = 0.1 x
+    ax.plot([1, 100], [1, 10], color="k")         # y = x ** 0.5
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    plot_frame.apply(fig, FrameSettings(x_scale="linear",
+                                        y_scale="linear"))
+    xs, ys = (np.asarray(v, dtype=float) for v in ax.lines[1].get_data())
+    assert len(xs) > 2
+    assert np.allclose(ys, np.sqrt(xs))           # the power law, kept
+
+
+def test_an_axis_with_a_second_scale_keeps_its_own(qapp):
+    fig = Figure()
+    ax = fig.add_subplot(111)
+    ax.plot([0.702, 0.708], [0.5122, 0.5132])
+    ax.secondary_xaxis("top", functions=(lambda x: (x / 0.7045 - 1) * 1e4,
+                                         lambda e: 0.7045 * (1 + e / 1e4)))
+    result = plot_frame.apply(fig, FrameSettings(x_scale="log",
+                                                 y_scale="log"))
+    assert ax.get_xscale() == "linear"            # εSr rides on it
+    assert ax.get_yscale() == "log"
+    assert (result.x_scale, result.y_scale) == (False, True)

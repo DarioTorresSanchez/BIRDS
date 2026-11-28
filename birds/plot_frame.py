@@ -23,6 +23,15 @@ spider and isotope diagrams, the map and the statistics plots alike.
   the major, the minor or both.  The numbers stay on the major ticks; a
   list of names (a spider diagram's elements, a box plot's categories)
   keeps its ticks as they are.
+* **The scale** of X and of Y -- linear or logarithmic -- on any plot
+  with numbers on that axis (requested by Darío).  A diagram's fields
+  and lines are straight between their points on the scale they were
+  drawn on -- the data's on a linear diagram, the logarithms' on
+  Pearce's log-log one; drawn on the other scale they are redrawn
+  through enough points to keep that course, so a boundary stays where
+  the diagram put it.  On a logarithmic axis the samples at or below 0
+  fall off the frame, and are flagged and counted as such.  An axis
+  carrying a second scale (the ε of the Sr-Nd diagram) keeps its own.
 * **The axis numbers** -- their size, and whether they are written in
   decimals (0.1, 1, 10, 100) or in scientific notation (10⁻¹, 10⁰, 10¹
   on a logarithmic axis, 2×10³ on a linear one).  Requested by Darío
@@ -49,6 +58,10 @@ OFFFRAME_LABEL = "_offframe"
 TICKS = ("auto", "major", "minor", "both")
 #: How the axis numbers are written: as drawn, decimal, scientific.
 NOTATIONS = ("auto", "decimal", "scientific")
+#: An axis's scale: as drawn, linear, logarithmic.
+SCALES = ("auto", "linear", "log")
+#: Points a straight stretch of a line is drawn through on a new scale.
+DENSITY = 32
 
 
 @dataclass
@@ -64,11 +77,18 @@ class FrameSettings:
     ticks: str = "auto"
     tick_size: float = 0.0
     notation: str = "auto"
+    x_scale: str = "auto"
+    y_scale: str = "auto"
 
     @property
     def has_limits(self) -> bool:
         return any(v is not None for v in (self.x_min, self.x_max,
                                            self.y_min, self.y_max))
+
+    @property
+    def has_scale(self) -> bool:
+        return self.x_scale in ("linear", "log") or self.y_scale in (
+            "linear", "log")
 
     @property
     def has_style(self) -> bool:
@@ -78,7 +98,7 @@ class FrameSettings:
     @property
     def is_default(self) -> bool:
         return (not self.text_size and not self.has_limits
-                and not self.has_style)
+                and not self.has_style and not self.has_scale)
 
 
 @dataclass
@@ -91,6 +111,9 @@ class FrameResult:
     #: Whether X and Y take limits on this diagram.
     x_limits: bool = False
     y_limits: bool = False
+    #: Whether X and Y can change scale (numbers, no second scale).
+    x_scale: bool = False
+    y_scale: bool = False
     #: The size of the commonest text in the plot, as the diagram drew it.
     auto_text_size: Optional[float] = None
     #: Why a bound was not applied, in English (translated for display).
@@ -204,6 +227,146 @@ def apply_limits(ax, frame, settings: FrameSettings) -> List[str]:
         if problem:
             problems.append(problem)
     return problems
+
+
+def _along(a: float, b: float, t, log: bool):
+    """Points from *a* to *b* at fractions *t*: evenly in the values, or
+    in their logarithms when *log* (and both are above 0)."""
+    import numpy as np
+    if log and a > 0 and b > 0:
+        return np.exp(np.log(a) + (np.log(b) - np.log(a)) * t)
+    return a + (b - a) * t
+
+
+def _densified(xs, ys, steps: int = DENSITY, *, log_x: bool = False,
+               log_y: bool = False):
+    """The polyline (*xs*, *ys*) through *steps* points per stretch,
+    straight on the scale it was drawn on (*log_x*, *log_y*) -- a gap
+    (NaN) stays a gap -- and where each of its own points went, for the
+    markers."""
+    import numpy as np
+    xs = np.asarray(xs, dtype=float)
+    ys = np.asarray(ys, dtype=float)
+    if len(xs) < 2:
+        return xs, ys, list(range(len(xs)))
+    out_x, out_y, marks = [xs[:1]], [ys[:1]], [0]
+    size = 1
+    t = np.linspace(0.0, 1.0, steps + 1)[1:]
+    for i in range(1, len(xs)):
+        x0, y0, x1, y1 = xs[i - 1], ys[i - 1], xs[i], ys[i]
+        if not np.isfinite([x0, y0, x1, y1]).all():
+            out_x.append(xs[i:i + 1])
+            out_y.append(ys[i:i + 1])
+            size += 1
+        else:
+            out_x.append(_along(x0, x1, t, log_x))
+            out_y.append(_along(y0, y1, t, log_y))
+            size += steps
+        marks.append(size - 1)
+    return np.concatenate(out_x), np.concatenate(out_y), marks
+
+
+def densify(ax) -> None:
+    """Redraw *ax*'s lines and polygons through many points, so a
+    stretch straight in the data keeps its true course on a scale the
+    diagram was not drawn on."""
+    from matplotlib.patches import Polygon
+    # Straight on the scale the diagram was drawn on.
+    logs = dict(log_x=ax.get_xscale() == "log",
+                log_y=ax.get_yscale() == "log")
+    for line in ax.lines:
+        if line.get_label() == OFFFRAME_LABEL:
+            continue
+        if line.get_linestyle() in ("None", "none", "", " "):
+            continue                       # markers only: points, not lines
+        xs, ys = line.get_data()
+        try:
+            dense_x, dense_y, marks = _densified(xs, ys, **logs)
+        except (TypeError, ValueError):
+            continue                       # names on a list axis
+        line.set_data(dense_x, dense_y)
+        if line.get_marker() not in (None, "None", "none", "", " "):
+            line.set_markevery(marks)      # the markers where they were
+    for patch in ax.patches:
+        if isinstance(patch, Polygon):
+            xy = patch.get_xy()
+            if len(xy) >= 2:
+                xs, ys, _marks = _densified(xy[:, 0], xy[:, 1], **logs)
+                patch.set_xy(list(zip(xs, ys)))
+
+
+def _smallest_positive(ax, axis: str) -> Optional[float]:
+    """The smallest value above 0 drawn on *axis* ("x" or "y")."""
+    import numpy as np
+    found = []
+    for collection in ax.collections:
+        offsets = collection.get_offsets()
+        if offsets is not None and len(offsets):
+            values = np.asarray(offsets, dtype=float)[:, 0 if axis == "x"
+                                                      else 1]
+            found.append(values)
+    for line in ax.lines:
+        try:
+            values = np.asarray(line.get_xdata() if axis == "x"
+                                else line.get_ydata(), dtype=float)
+        except (TypeError, ValueError):
+            continue
+        found.append(values)
+    if not found:
+        return None
+    values = np.concatenate(found)
+    values = values[np.isfinite(values) & (values > 0)]
+    return float(values.min()) if values.size else None
+
+
+def has_second_scale(ax, axis: str) -> bool:
+    """Whether *ax* carries a second scale along *axis* ("x" or "y"),
+    tied to the first by a function (the Sr-Nd diagram's εSr and εNd):
+    that function does not survive a change of scale."""
+    for child in getattr(ax, "child_axes", []):
+        if getattr(child, "_orientation", None) == axis:
+            return True
+    return False
+
+
+def scale_axes(ax, frame) -> tuple:
+    """Whether X and Y of *ax* can change scale: numbers, and no second
+    scale tied to them."""
+    return (bool(frame.x_limits) and not has_second_scale(ax, "x"),
+            bool(frame.y_limits) and not has_second_scale(ax, "y"))
+
+
+def apply_scales(ax, frame, settings: FrameSettings) -> bool:
+    """Put *ax*'s numeric axes on the scale asked for; whether one
+    changed.  A lower limit at or below 0 goes, on a logarithmic axis,
+    to just under the smallest positive value drawn."""
+    changed = False
+    x_ok, y_ok = scale_axes(ax, frame)
+    for name, numeric, want in (("x", x_ok, settings.x_scale),
+                                ("y", y_ok, settings.y_scale)):
+        if not numeric or want not in ("linear", "log"):
+            continue
+        get_scale = ax.get_xscale if name == "x" else ax.get_yscale
+        if get_scale() == want:
+            continue
+        if not changed:
+            densify(ax)
+            changed = True
+        get_lim = ax.get_xlim if name == "x" else ax.get_ylim
+        set_lim = ax.set_xlim if name == "x" else ax.set_ylim
+        set_scale = ax.set_xscale if name == "x" else ax.set_yscale
+        a, b = get_lim()
+        lo, hi = sorted((a, b))
+        if want == "log":
+            if lo <= 0:
+                smallest = _smallest_positive(ax, name)
+                lo = (smallest / 2 if smallest is not None
+                      and smallest < hi else hi / 1000)
+            set_scale("log")
+        else:
+            set_scale("linear")
+        set_lim(*((hi, lo) if a > b else (lo, hi)))
+    return changed
 
 
 def fit_texts(ax) -> None:
@@ -384,13 +547,18 @@ def apply(figure, settings: Optional[FrameSettings], axes=None, *,
     settings = settings or FrameSettings()
     targets = limit_axes(figure, axes)
     result = FrameResult(auto_text_size=reference_size(figure))
+    rescaled = False
+    if limits and settings.has_scale:
+        for ax, frame in targets:
+            rescaled = apply_scales(ax, frame, settings) or rescaled
     if targets:
         first, frame = targets[0]
         result.auto_limits = (tuple(first.get_xlim()),
                               tuple(first.get_ylim()))
         result.x_limits, result.y_limits = frame.x_limits, frame.y_limits
+        result.x_scale, result.y_scale = scale_axes(first, frame)
     problems: List[str] = []
-    if limits and settings.has_limits:
+    if limits and (settings.has_limits or rescaled):
         for ax, frame in targets:
             for problem in apply_limits(ax, frame, settings):
                 if problem not in problems:

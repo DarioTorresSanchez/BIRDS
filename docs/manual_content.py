@@ -309,6 +309,15 @@ SECTIONS = [
             "Background: White, without grid — a plain white plot with "
             "no grid lines (on a triangle, without its 10 % lines); the "
             "diagram's own fields and reference lines stay.",
+            "Scale — X and Y each Auto (as the diagram draws it), Linear "
+            "or Log. A diagram's fields and lines keep the course they "
+            "have on the scale it was drawn on — Pearce's log-log array "
+            "stays the same power law on linear axes — and on a "
+            "logarithmic axis the samples at or below 0 fall off the "
+            "frame and are counted so. The scale belongs to the diagram, "
+            "like the limits. Bivariate and Spider set it with their own "
+            "Log scale boxes; an axis carrying a second scale (the ε of "
+            "the Sr-Nd diagram) and the map keep theirs.",
             "Axis numbers and Notation — the size of the numbers along "
             "the axes (and of a spider diagram's element names), and "
             "whether they are written in decimals (0.1, 1, 10, 100) or "

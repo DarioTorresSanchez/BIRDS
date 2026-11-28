@@ -150,7 +150,7 @@ class _IndividualControls(QWidget):
         self.reservoirs_grp.tree.setMaximumHeight(220)
         layout.addWidget(self.reservoirs_grp)
         # Axis limits and the size of the text in the plot.
-        self.frame_grp = FrameGroup()
+        self.frame_grp = FrameGroup(scales=False)    # Log boxes above
         layout.addWidget(self.frame_grp)
         # Annotation toolkit (lines / arrows / text / sample-IDs)
         self.annotations_grp = _AnnotationGroup()
@@ -285,7 +285,7 @@ class _PairedControls(QWidget):
         self.reservoirs_grp.tree.setMaximumHeight(220)
         layout.addWidget(self.reservoirs_grp)
         # Axis limits, each panel its own, and the in-plot text size.
-        self.frame_grp = FrameGroup()
+        self.frame_grp = FrameGroup(scales=False)    # Log boxes above
         layout.addWidget(self.frame_grp)
         # Annotation toolkit; each annotation belongs to the panel it
         # was placed on and is redrawn there.

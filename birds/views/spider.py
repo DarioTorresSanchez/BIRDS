@@ -227,7 +227,7 @@ class _SpiderControls(QWidget):
         layout.addWidget(self.axis_grp)
 
         # ── Axis limits (Y; the elements are X) and in-plot text ──────
-        self.frame_grp = FrameGroup()
+        self.frame_grp = FrameGroup(scales=False)    # Log Y box above
         layout.addWidget(self.frame_grp)
 
         # ── Legend ─────────────────────────────────────────────────────

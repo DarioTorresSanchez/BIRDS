@@ -659,7 +659,7 @@ class MapView(QWidget):
         self.annotation_ctl = AnnotationController(
             self, sample_resolver=self._resolve_sample)
         # Axis limits and the size of the text in the plot.
-        self.frame_grp = FrameGroup()
+        self.frame_grp = FrameGroup(scales=False)    # degrees
         self.frame_grp.changed.connect(self.update_plot)
         layout.addWidget(self.frame_grp)
         layout.addWidget(self.annotation_ctl.group)

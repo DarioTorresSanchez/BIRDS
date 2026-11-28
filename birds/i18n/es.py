@@ -1764,4 +1764,17 @@ CATALOGUE = {
     'settings not recorded': 'ajustes no registrados',
     "<span style='color:#1f4e99'><b>● Adjusted</b></span> — {how}. The analysed values are kept.": "<span style='color:#1f4e99'><b>● Ajustados</b></span> — {how}. Se conservan los valores analizados.",
     "<span style='color:#5b6478'><b>● As analysed.</b></span> Adjusted copies exist; tick to plot them.": "<span style='color:#5b6478'><b>● Como se analizaron.</b></span> Hay copias ajustadas; marca la casilla para graficarlas.",
+    # Axis scale
+    'Scale:': 'Escala:',
+    'Linear': 'Lineal',
+    'Linear or logarithmic (Log); Auto: as the diagram draws it.  The '
+    "diagram's fields and lines keep their true course on the other "
+    'scale; on a logarithmic axis the samples at or below 0 fall off the '
+    'frame and are counted so.  An axis with a second scale (the ε of the '
+    'Sr-Nd diagram) keeps its own.':
+        'Lineal o logarítmica (Log); Auto: como la dibuja el diagrama. Los '
+        'campos y líneas del diagrama siguen su trazo verdadero en la otra '
+        'escala; en un eje logarítmico las muestras en 0 o por debajo '
+        'quedan fuera del marco y se cuentan así. Un eje con una segunda '
+        'escala (la ε del diagrama Sr-Nd) conserva la suya.',
 }

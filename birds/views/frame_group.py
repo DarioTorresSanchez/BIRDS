@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QPushButton,
+    QWidget,
 )
 
 from .. import plot_frame
@@ -42,6 +43,11 @@ Bounds = Tuple[str, str, str, str]
 _EMPTY: Bounds = ("", "", "", "")
 #: The key of the bounds shared by every panel of a figure.
 WHOLE = ""
+
+#: An axis's scale, as (label, plot_frame code).
+SCALE_CHOICES = (("Auto", "auto"),
+                 ("Linear", "linear"),
+                 ("Log", "log"))
 
 #: How the axis numbers are written, as (label, plot_frame code).
 NOTATION_CHOICES = (("As the diagram writes them", "auto"),
@@ -121,8 +127,11 @@ class FrameGroup(QGroupBox):
 
     changed = Signal()
 
-    def __init__(self, title: str = "Axes, grid and text in the plot"
-                 ) -> None:
+    def __init__(self, title: str = "Axes, grid and text in the plot", *,
+                 scales: bool = True) -> None:
+        """*scales* off hides the Scale row, for a view that sets its
+        scales itself (Bivariate and Spider have Log scale boxes; the
+        map is in degrees)."""
         super().__init__(title)
         form = QFormLayout(self)
         form.setContentsMargins(8, 12, 8, 8)
@@ -184,6 +193,32 @@ class FrameGroup(QGroupBox):
             "diagrams and every logarithmic axis.")
         form.addRow("Notation:", self.notation_combo)
 
+        # The scale of X and of Y: the diagram's, linear or logarithmic.
+        self.x_scale, self.y_scale = QComboBox(), QComboBox()
+        for combo in (self.x_scale, self.y_scale):
+            for label, code in SCALE_CHOICES:
+                combo.addItem(label, code)
+            combo.setToolTip(
+                "Linear or logarithmic (Log); Auto: as the diagram draws "
+                "it.  The diagram's fields and lines keep their true "
+                "course on the other scale; on a logarithmic axis the "
+                "samples at or below 0 fall off the frame and are counted "
+                "so.  An axis with a second scale (the ε of the Sr-Nd "
+                "diagram) keeps its own.")
+        self.scale_row = QWidget()
+        scale_layout = QHBoxLayout(self.scale_row)
+        scale_layout.setContentsMargins(0, 0, 0, 0)
+        scale_layout.setSpacing(4)
+        scale_layout.addWidget(QLabel("X"))
+        scale_layout.addWidget(self.x_scale, 1)
+        scale_layout.addWidget(QLabel("Y"))
+        scale_layout.addWidget(self.y_scale, 1)
+        self.scale_label = QLabel("Scale:")
+        form.addRow(self.scale_label, self.scale_row)
+        self.scale_label.setVisible(scales)
+        self.scale_row.setVisible(scales)
+        self._scales_offered = scales
+
         self.panel_combo = QComboBox()
         self.panel_combo.setToolTip(
             "Each panel of this diagram has its own axes, and its own "
@@ -210,6 +245,10 @@ class FrameGroup(QGroupBox):
 
         # Typed limits per diagram and panel; the panels last drawn.
         self._bounds: Dict[str, Dict[str, Bounds]] = {}
+        # The scales chosen per diagram: (x, y) codes; and whether the
+        # panel last drawn can take them.
+        self._scales: Dict[str, Tuple[str, str]] = {}
+        self._scale_ok: Dict[str, Tuple[bool, bool]] = {}
         self._context = ""
         self._panels: List[Tuple[str, str]] = []      # (key, label)
         self._auto: Dict[str, Tuple] = {}             # key -> auto limits
@@ -227,6 +266,8 @@ class FrameGroup(QGroupBox):
         self.ticks_combo.currentIndexChanged.connect(self._on_style)
         self.tick_size.valueChanged.connect(self._on_style)
         self.notation_combo.currentIndexChanged.connect(self._on_style)
+        for combo in (self.x_scale, self.y_scale):
+            combo.currentIndexChanged.connect(self._on_scale)
         for edit in (self.x_min, self.x_max, self.y_min, self.y_max):
             edit.editingFinished.connect(self._on_edited)
         self.reset_btn.clicked.connect(self.reset_limits)
@@ -253,9 +294,36 @@ class FrameGroup(QGroupBox):
         """The settings of *panel* (of the whole figure by default)."""
         bounds = self._stored(panel)
         x0, x1, y0, y1 = (_number(t) for t in bounds)
+        x_scale, y_scale = self._chosen_scales()
         return FrameSettings(text_size=float(self.text_size.value()),
                              x_min=x0, x_max=x1, y_min=y0, y_max=y1,
+                             x_scale=x_scale, y_scale=y_scale,
                              **self._look())
+
+    def _chosen_scales(self) -> Tuple[str, str]:
+        if not self._scales_offered:
+            return "auto", "auto"
+        return (self.x_scale.currentData() or "auto",
+                self.y_scale.currentData() or "auto")
+
+    def _store_scales(self) -> None:
+        if self._loading:
+            return
+        chosen = self._chosen_scales()
+        if chosen == ("auto", "auto"):
+            self._scales.pop(self._context, None)
+        else:
+            self._scales[self._context] = chosen
+
+    def _load_scales(self) -> None:
+        x_scale, y_scale = self._scales.get(self._context, ("auto", "auto"))
+        was, self._loading = self._loading, True
+        try:
+            for combo, code in ((self.x_scale, x_scale),
+                                (self.y_scale, y_scale)):
+                combo.setCurrentIndex(max(combo.findData(code), 0))
+        finally:
+            self._loading = was
 
     def _ticks(self) -> str:
         return self.ticks_combo.currentData() or "auto"
@@ -315,10 +383,12 @@ class FrameGroup(QGroupBox):
         if key == self._context:
             return
         self._store_edits()
+        self._store_scales()
         self._context = key
         self._panels = []
         self._show_panels(False)
         self._load_edits()
+        self._load_scales()
 
     def apply(self, figure, *, axes=None,
               panels: Optional[Sequence[Tuple[str, str, object]]] = None,
@@ -348,6 +418,7 @@ class FrameGroup(QGroupBox):
                                         relayout=False)
                 self._auto[str(key)] = (part.auto_limits, part.x_limits,
                                         part.y_limits)
+                self._scale_ok[str(key)] = (part.x_scale, part.y_scale)
                 if part.frame is not None:
                     frames[str(key)] = part.frame
                 problems += [p for p in part.problems if p not in problems]
@@ -367,6 +438,7 @@ class FrameGroup(QGroupBox):
                 result.auto_limits = auto_limits
             self._auto[WHOLE] = (result.auto_limits, result.x_limits,
                                  result.y_limits)
+            self._scale_ok[WHOLE] = (result.x_scale, result.y_scale)
             if result.frame is not None:
                 frames[WHOLE] = result.frame
         result.frames = frames
@@ -421,6 +493,12 @@ class FrameGroup(QGroupBox):
                     edit.setPlaceholderText("")
         for label, ok in ((self.x_label, x_ok), (self.y_label, y_ok)):
             label.setEnabled(ok)
+        # A scale for numbers only: not a triangle's, not a list of
+        # names, not an axis carrying a second scale (Sr-Nd's ε).
+        x_sc, y_sc = self._scale_ok.get(self._current_panel(),
+                                        (x_ok, y_ok))
+        self.x_scale.setEnabled(x_sc)
+        self.y_scale.setEnabled(y_sc)
         none = not (x_ok or y_ok)
         self.reset_btn.setEnabled(not none)
         tip = ("This diagram has no X-Y axes to limit: a triangle is "
@@ -463,6 +541,11 @@ class FrameGroup(QGroupBox):
         if not self._loading:
             self._timer.start()
 
+    def _on_scale(self, *_args) -> None:
+        if not self._loading:
+            self._store_scales()
+            self._timer.start()
+
     def _on_panel(self, _index: int) -> None:
         if self._loading:
             return
@@ -481,7 +564,10 @@ class FrameGroup(QGroupBox):
         self._store_edits()
         limits = {ctx: {panel: list(b) for panel, b in table.items()}
                   for ctx, table in self._bounds.items() if table}
+        self._store_scales()
         return {"text_size": float(self.text_size.value()),
+                "scales": {ctx: list(pair)
+                           for ctx, pair in self._scales.items()},
                 "plain": self.plain_chk.isChecked(),
                 "ticks": self._ticks(),
                 "tick_size": float(self.tick_size.value()),
@@ -506,6 +592,12 @@ class FrameGroup(QGroupBox):
             index = self.notation_combo.findData(
                 state.get("notation", "auto"))
             self.notation_combo.setCurrentIndex(max(index, 0))
+            self._scales = {}
+            for ctx, pair in (state.get("scales") or {}).items():
+                if (isinstance(pair, (list, tuple)) and len(pair) == 2
+                        and all(p in ("auto", "linear", "log")
+                                for p in pair)):
+                    self._scales[str(ctx)] = (str(pair[0]), str(pair[1]))
             self._bounds = {}
             for ctx, table in (state.get("limits") or {}).items():
                 if not isinstance(table, dict):
@@ -519,3 +611,4 @@ class FrameGroup(QGroupBox):
         finally:
             self._loading = False
         self._load_edits()
+        self._load_scales()
