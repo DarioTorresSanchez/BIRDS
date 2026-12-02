@@ -98,6 +98,30 @@ including what is still unverified.
 
 ### Fixed
 
+- **Isotope axes titled after the columns chosen** (reported by Darío).
+  Picking another column for the Sr-Nd or Pb diagrams — Sr_iso, say —
+  left the axis titled ⁸⁷Sr/⁸⁶Sr. An axis now carries the column's name,
+  or the ratio written out when the column is that ratio, and the
+  references drawn in ratio space — the Sr-Nd fields, mantle array and
+  ε axes, the NHRL — appear only on the ratios they belong to, the axes
+  following the data otherwise. Identify sample and the cross-view
+  selection now read the initial ratios when the Sr-Nd plot is
+  age-corrected; they read a switch that did not exist and took the
+  measured ratios.
+- **The bibliography reviewed** (asked for by Darío). Every DOI checked
+  again on Crossref (Horan et al. 2003 had the wrong pages). Added the
+  sources the program computes with that only its code named:
+  DePaolo & Wasserburg (1976, εNd), Bouvier et al. (2008, revised CHUR),
+  Macdonald & Katsura (1964, the alkaline line of the iron partition),
+  Hornung & Reed (1990, values below detection as limit/√2 — the README
+  credited a conference talk), Peacock (1931, Frost's MALI series) and
+  the IUPAC 2021 atomic weights. The anomalies section listed Pearce
+  (2008) and Verma (2015) twice, cut a title short, and credited Eu/Eu*
+  to a malformed "Boynton (1984), Henderson (1984)"; each anomaly is now
+  named in its source's entry (Eu/Eu* under Taylor & McLennan 1985), and
+  the Ce/Ce* and Dy/Dy* entries say how B.I.R.D.S's formulas differ from
+  their sources'. The Norm summary named the CIPW 1903; the bibliography
+  cites 1902.
 - **A group moved in Edit plot left its colour and symbol behind**
   (reported by Darío). A renamed group was bound to its samples by its
   position, so moving it handed its look — and its legend name — to the

@@ -131,6 +131,35 @@ _PB207_ALIASES = ("207Pb/204Pb", "Pb207/204Pb", "Pb207/Pb204",
                   "207Pb_204Pb", "207/204Pb")
 _PB208_ALIASES = ("208Pb/204Pb", "Pb208/204Pb", "Pb208/Pb204",
                   "208Pb_204Pb", "208/204Pb")
+#: How each isotope ratio is recognised in a column's name, whatever
+#: its spelling ("87Sr/86Sr", "Sr87_86Sr", "87Sr/86Sr_m"…), and how an
+#: axis titles it.  A column chosen that is not that ratio -- an Sr or
+#: Nd concentration, say -- is plotted under its own name, without the
+#: references the ratio's diagram carries.
+RATIO_NAMES = {
+    "sr": (re.compile(r"87\D{0,4}86", re.I), "⁸⁷Sr/⁸⁶Sr"),
+    "nd": (re.compile(r"143\D{0,4}144", re.I), "¹⁴³Nd/¹⁴⁴Nd"),
+    "206": (re.compile(r"206\D{0,4}204", re.I), "²⁰⁶Pb/²⁰⁴Pb"),
+    "207": (re.compile(r"207\D{0,4}204", re.I), "²⁰⁷Pb/²⁰⁴Pb"),
+    "208": (re.compile(r"208\D{0,4}204", re.I), "²⁰⁸Pb/²⁰⁴Pb"),
+}
+
+
+def is_ratio(column, which: str) -> bool:
+    """Whether *column* holds the isotope ratio *which* ("sr", "nd",
+    "206", "207", "208")."""
+    return column is not None and bool(
+        RATIO_NAMES[which][0].search(str(column)))
+
+
+def axis_title(column, which: str, initial: bool = False) -> str:
+    """The title of an axis plotting *column*: the ratio's own, written
+    out, when it is that ratio; else the column's name."""
+    if not is_ratio(column, which):
+        return str(column)
+    return RATIO_NAMES[which][1] + ("  (initial)" if initial else "")
+
+
 _RB_SR_PARENT  = ("87Rb/86Sr", "Rb87/86Sr", "87Rb_86Sr")
 _SM_ND_PARENT  = ("147Sm/144Nd", "Sm147/144Nd", "147Sm_144Nd")
 _AGE_ALIASES   = ("Age", "AGE", "Age_Ma", "Age (Ma)", "age", "age_Ma")
@@ -773,6 +802,10 @@ class IsotopesView(QWidget):
         out: dict = {"sr_i": None, "nd_i": None, "eps_sr_i": None,
                      "eps_nd_i": None, "eps_sr_now": None,
                      "eps_nd_now": None}
+        # ε and initial ratios are the ratios': a column chosen that is
+        # not one (an Sr concentration) has neither.
+        sr_col = sr_col if is_ratio(sr_col, "sr") else None
+        nd_col = nd_col if is_ratio(nd_col, "nd") else None
         if sr_col:
             sr_now = pd.to_numeric(df[sr_col], errors="coerce")
             out["eps_sr_now"] = epsilon_sr(sr_now)
@@ -849,12 +882,12 @@ class IsotopesView(QWidget):
             sr_col, nd_col = self._measured_sr_nd()
             if not sr_col or not nd_col:
                 return None, None
-            use_initial = self.use_initial_chk.isChecked() \
-                if hasattr(self, "use_initial_chk") else False
-            if use_initial:
-                derived = self._derive_initial(df, sr_col, nd_col)
-                if "sr_i" not in derived or "nd_i" not in derived:
-                    return None, None
+            # The initial ratios when the plot draws them: identify and
+            # the selection used to read a box that did not exist, and
+            # took the measured ratios under an age-corrected plot.
+            derived = self._initials_and_eps(df)
+            if (self.age_box.isChecked() and derived["sr_i"] is not None
+                    and derived["nd_i"] is not None):
                 return derived["sr_i"], derived["nd_i"]
             return (pd.to_numeric(df[sr_col], errors="coerce"),
                     pd.to_numeric(df[nd_col], errors="coerce"))
@@ -936,13 +969,21 @@ class IsotopesView(QWidget):
             draw_group(ax, xs, ys, label, gs, self.plot_style, zorder=5)
             any_data = True
 
-        self._draw_sr_nd_background(ax)
+        # The fields, the array and the reservoirs are drawn in ratio
+        # space; on columns that are not the two ratios they would mean
+        # nothing, and their window would squash the samples.
+        sr_ratio, nd_ratio = is_ratio(sr_col, "sr"), is_ratio(nd_col, "nd")
+        if sr_ratio and nd_ratio:
+            self._draw_sr_nd_background(ax)
+        else:
+            ax.text(0.01, 0.99,
+                    "Reference fields and ε need the ⁸⁷Sr/⁸⁶Sr and "
+                    "¹⁴³Nd/¹⁴⁴Nd ratios", transform=ax.transAxes,
+                    ha="left", va="top", fontsize=8, color="#6c7388")
 
-        # Axes
-        ax.set_xlabel("⁸⁷Sr/⁸⁶Sr" + ("  (initial)" if use_initial else ""),
-                      fontsize=12)
-        ax.set_ylabel("¹⁴³Nd/¹⁴⁴Nd" + ("  (initial)" if use_initial else ""),
-                      fontsize=12)
+        # Axes: the columns chosen, the ratios written out
+        ax.set_xlabel(axis_title(sr_col, "sr", use_initial), fontsize=12)
+        ax.set_ylabel(axis_title(nd_col, "nd", use_initial), fontsize=12)
         ax.grid(True, which="major", linestyle=":", linewidth=0.5,
                 color="#aaa", alpha=0.7)
 
@@ -961,13 +1002,20 @@ class IsotopesView(QWidget):
                                         errors="coerce").dropna().tolist()
                 ys_data = pd.to_numeric(df[nd_col],
                                         errors="coerce").dropna().tolist()
-        ax.set_xlim(*_widen(SR_ND_WINDOW[0], xs_data, 0.0004))
-        ax.set_ylim(*_widen(SR_ND_WINDOW[1], ys_data, 0.00004))
+        if sr_ratio and nd_ratio:
+            ax.set_xlim(*_widen(SR_ND_WINDOW[0], xs_data, 0.0004))
+            ax.set_ylim(*_widen(SR_ND_WINDOW[1], ys_data, 0.00004))
+        else:
+            # Other columns: the axes follow the data.
+            if xs_data:
+                ax.set_xlim(*_around(xs_data, (0.0, 1.0), 1e-9))
+            if ys_data:
+                ax.set_ylim(*_around(ys_data, (0.0, 1.0), 1e-9))
 
         # Secondary axes — εSr (top) and εNd (right).  Initial ratios
         # read against the reservoirs at the samples' age; with one age
         # per sample there is no single such axis, so none is drawn.
-        if self.eps_axes_chk.isChecked():
+        if self.eps_axes_chk.isChecked() and sr_ratio and nd_ratio:
             age = 0.0
             single = self.age_source.currentData() == "single"
             if use_initial and single:
@@ -1120,7 +1168,10 @@ class IsotopesView(QWidget):
 
         # Pb ratios span a narrow range, and nothing fixed is drawn here
         # but the NHRL, so the axes follow the data.  The published frame
-        # is only the fallback for an empty panel.
+        # is only the fallback for an empty panel.  The NHRL is drawn in
+        # ratio space: on other columns it is left out.
+        ratios = is_ratio(x_col, "206") and is_ratio(y_col, y_iso)
+        nhrl_on = self.nhrl_chk.isChecked() and ratios
         wx, wy = pb_window(y_iso)
         if any_data:
             xs_data = pd.to_numeric(df[x_col],
@@ -1133,19 +1184,19 @@ class IsotopesView(QWidget):
             # panel carries, and a suite that sits well off it would
             # otherwise push it out of view — losing exactly the
             # comparison the line is there to make.
-            if self.nhrl_chk.isChecked():
+            if nhrl_on:
                 ys_data = ys_data + [nhrl(x_lo, y_iso), nhrl(x_hi, y_iso)]
             ax.set_ylim(*_around(ys_data, wy, 0.02))
         else:
             ax.set_xlim(*wx)
             ax.set_ylim(*wy)
 
-        self._draw_pb_background(ax, y_iso)
+        if ratios:
+            self._draw_pb_background(ax, y_iso)
 
-        # Axes
-        sup = {"207": "²⁰⁷Pb/²⁰⁴Pb", "208": "²⁰⁸Pb/²⁰⁴Pb"}[y_iso]
-        ax.set_xlabel("²⁰⁶Pb/²⁰⁴Pb", fontsize=12)
-        ax.set_ylabel(sup, fontsize=12)
+        # Axes: the columns chosen, the ratios written out
+        ax.set_xlabel(axis_title(x_col, "206"), fontsize=12)
+        ax.set_ylabel(axis_title(y_col, y_iso), fontsize=12)
         ax.grid(True, which="major", linestyle=":", linewidth=0.5,
                 color="#aaa", alpha=0.7)
 

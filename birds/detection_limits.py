@@ -16,7 +16,7 @@ substituted cells.
 Policies
 --------
 * ``"half"``   — replace ``<X`` with ``X / 2``   (most common convention)
-* ``"sqrt2"``  — replace ``<X`` with ``X / √2`` (Croghan & Egeghy 2003)
+* ``"sqrt2"``  — replace ``<X`` with ``X / √2`` (Hornung & Reed 1990)
 * ``"nan"``    — treat every censored value as missing
 
 Textual markers with no numeric limit (``b.d.l.`` …) always become NaN —

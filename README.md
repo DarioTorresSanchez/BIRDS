@@ -13,7 +13,7 @@ geochemical data of igneous rocks.
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/downloads/)
 [![PySide6](https://img.shields.io/badge/GUI-PySide6-41cd52.svg)](https://doc.qt.io/qtforpython/)
 [![Version](https://img.shields.io/badge/version-0.1.0b4%20beta-orange.svg)](#status)
-[![Tests](https://img.shields.io/badge/tests-4523%20passing-brightgreen.svg)](#development-and-testing)
+[![Tests](https://img.shields.io/badge/tests-4548%20passing-brightgreen.svg)](#development-and-testing)
 
 </div>
 
@@ -290,7 +290,7 @@ Sr-Nd data but no bulk analysis still plots in the Isotopes view.
 
 **Detection limits.** Censored values (`<0.5`, `≤0.2`, `<LOD`, `b.d.l.`,
 `n.d.`, `—`) are recognised at import and substituted under a policy you
-choose: **x/2** (the usual convention), **x/√2** (Croghan & Egeghy 2003) or
+choose: **x/2** (the usual convention), **x/√2** (Hornung & Reed 1990) or
 **blank**. Substituted cells are tinted amber in the data table, the reported
 limits are kept, and `Data → Detection limits…` switches the policy later
 without re-importing. Textual markers carry no limit and stay blank under

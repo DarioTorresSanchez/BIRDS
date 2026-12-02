@@ -28,7 +28,9 @@ REFERENCES: List[Section] = [
         ("Rollinson, H., & Pease, V. (2021). *Using geochemical data: To "
          "understand geological processes* (2nd ed.). Cambridge University "
          "Press. https://doi.org/10.1017/9781108777834",
-         "General methodology, Chs. 2-6, 11-13."),
+         "General methodology, Chs. 2-6, 11-13; the Ti/Ti* anomaly, "
+         "Ti_PM/√(Eu_PM·Gd_PM), and the Zr/Hf, Nb/Ta, Dy/Y and Dy/Yb "
+         "ratios (Ch. 4)."),
         ("Verma, S. P. (2020). *Road from geochemistry to "
          "geochemometrics*. Springer Nature Singapore. "
          "https://doi.org/10.1007/978-981-13-9278-8",
@@ -117,6 +119,12 @@ REFERENCES: List[Section] = [
          "Petrology*, *49*(11), 1955-1969. "
          "https://doi.org/10.1093/petrology/egn054",
          "The FSSI panel and the frames of the Frost diagram."),
+        ("Peacock, M. A. (1931). Classification of igneous rock series. "
+         "*The Journal of Geology*, *39*(1), 54-67. "
+         "https://doi.org/10.1086/623788",
+         "The alkalic, alkali-calcic, calc-alkalic and calcic series of "
+         "the Frost MALI panel, whose boundaries cross at Peacock's SiO2 "
+         "of 51, 56 and 61 %."),
         ("Hanski, E., Huhma, H., Rastas, P., & Kamenetsky, V. S. (2001). "
          "The Palaeoproterozoic komatiite-picrite association of Finnish "
          "Lapland. *Journal of Petrology*, *42*(5), 855-876. "
@@ -178,7 +186,8 @@ REFERENCES: List[Section] = [
          "basalts with applications to ophiolite classification and the "
          "search for Archean oceanic crust. *Lithos*, *100*(1-4), 14-48. "
          "https://doi.org/10.1016/j.lithos.2007.06.016",
-         "Th/Yb-Nb/Yb, Ti/Yb-Nb/Yb arrays."),
+         "Th/Yb-Nb/Yb, Ti/Yb-Nb/Yb arrays; the Nb/Nb* anomaly, "
+         "Nb_PM/√(Th_PM·La_PM)."),
         ("Pearce, J. A., & Cann, J. R. (1973). Tectonic setting of basic"
          " volcanic rocks determined using trace element analyses. "
          "*Earth and Planetary Science Letters*, *19*(2), 290-300. "
@@ -371,7 +380,9 @@ REFERENCES: List[Section] = [
          "discrimination diagrams and discordancy and significance "
          "tests. *Turkish Journal of Earth Sciences*, *24*(2), 111-164. "
          "https://doi.org/10.3906/yer-1412-31",
-         "Nb/Nb*, Ta/Ta* canonical anomaly equations (Verma 2015b)."),
+         "The Nb/Nb*_V and Ta/Ta*_V anomalies, 2·Nb_N/(Ba_N + La_N) and "
+         "2·Ta_N/(Ba_N + La_N), against the primitive mantle or CI "
+         "chondrite."),
     ]),
     # ----------------------------------------------------------------------
     ("Petrography (IUGS)", [
@@ -440,7 +451,8 @@ REFERENCES: List[Section] = [
          "CI chondrite reference (REE)."),
         ("Taylor, S. R., & McLennan, S. M. (1985). *The continental crust: "
          "Its composition and evolution*. Blackwell.",
-         "NASC, post-Archean shale normalisations."),
+         "NASC, post-Archean shale normalisations; the Eu/Eu* anomaly, "
+         "Eu_N/√(Sm_N·Gd_N)."),
         ("Rudnick, R. L., & Gao, S. (2003). Composition of the continental "
          "crust. In R. L. Rudnick (Ed.), *The crust* (Treatise on "
          "Geochemistry, Vol. 3, pp. 1-64). Elsevier-Pergamon. "
@@ -481,7 +493,7 @@ REFERENCES: List[Section] = [
         # 27-42, which is not where the article is.
         ("Horan, M. F., Walker, R. J., Morgan, J. W., Grossman, J. N., & "
          "Rubin, A. E. (2003). Highly siderophile elements in chondrites. "
-         "*Chemical Geology*, *196*, 5-20. "
+         "*Chemical Geology*, *196*(1-4), 27-42. "
          "https://doi.org/10.1016/S0009-2541(02)00405-9",
          "CI chondrite analyses within Fischer-Gödde et al.'s (2010) "
          "mean."),
@@ -603,6 +615,20 @@ REFERENCES: List[Section] = [
          "Letters*, *50*, 139-155. "
          "https://doi.org/10.1016/0012-821X(80)90125-9",
          "CHUR, the reference for εNd."),
+        ("DePaolo, D. J., & Wasserburg, G. J. (1976). Nd isotopic "
+         "variations and petrogenetic models. *Geophysical Research "
+         "Letters*, *3*(5), 249-252. "
+         "https://doi.org/10.1029/GL003i005p00249",
+         "εNd: the departure from CHUR, in parts in 10⁴, today and at "
+         "the sample's age."),
+        ("Bouvier, A., Vervoort, J. D., & Patchett, P. J. (2008). The "
+         "Lu-Hf and Sm-Nd isotopic composition of CHUR: Constraints from "
+         "unequilibrated chondrites and implications for the bulk "
+         "composition of terrestrial planets. *Earth and Planetary "
+         "Science Letters*, *273*(1-2), 48-57. "
+         "https://doi.org/10.1016/j.epsl.2008.06.010",
+         "The revised CHUR ¹⁴³Nd/¹⁴⁴Nd (0.512630), noted in the Isotopes "
+         "template beside the value used."),
         # 1968, as Crossref and the journal date volume 5; often cited
         # as 1969.
         ("Papanastassiou, D. A., & Wasserburg, G. J. (1968). Initial "
@@ -620,36 +646,29 @@ REFERENCES: List[Section] = [
     ]),
     # ----------------------------------------------------------------------
     ("Statistics & anomalies", [
-        ("Eu/Eu*: Boynton, W. V. (1984), Henderson, P. (Ed.) (1984). "
-         "*Rare earth element geochemistry*. Elsevier.",
-         "Eu/Eu* = Eu_N / sqrt(Sm_N · Gd_N)."),
-        ("Ce/Ce*: Wright, J., Schrader, H., & Holser, W. T. (1987). "
+        # Eu/Eu* (Taylor & McLennan 1985), Nb/Nb* (Pearce 2008), the
+        # Verma (2015) anomalies and Ti/Ti* (Rollinson & Pease 2021) are
+        # listed with the works they come from, above.
+        ("Wright, J., Schrader, H., & Holser, W. T. (1987). "
          "Paleoredox variations in ancient oceans recorded by rare earth"
          " elements in fossil apatite. *Geochimica et Cosmochimica "
          "Acta*, *51*(3), 631-644. "
          "https://doi.org/10.1016/0016-7037(87)90075-5",
-         "Ce/Ce* = Ce_N / sqrt(La_N · Pr_N)."),
-        ("Nb/Nb*, Ta/Ta* (Pearce 2008): Pearce, J. A. (2008). "
-         "Geochemical fingerprinting of oceanic basalts with "
-         "applications to ophiolite classification and the search for "
-         "Archean oceanic crust. *Lithos*, *100*(1-4), 14-48. "
-         "https://doi.org/10.1016/j.lithos.2007.06.016",
-         "Nb/Nb* = Nb_N / sqrt(Th_N · La_N) — see citation above."),
-        ("Verma 2015 anomalies (Nb/Nb*_V, Ta/Ta*_V): Verma, S. P. "
-         "(2015). Origin, evolution, and tectonic setting of the eastern"
-         " part of the Mexican Volcanic Belt... *Turkish Journal of "
-         "Earth Sciences*, *24*(2), 111-164. "
-         "https://doi.org/10.3906/yer-1412-31",
-         "Alternative: 2·Nb_N / (Ba_N + La_N) and 2·Ta_N / (Ba_N + La_N)."),
-        ("Dy/Dy* (HREE): Davidson, J., Turner, S., & Plank, T. (2013). "
-         "Dy/Dy*: Variations arising from mantle sources and "
-         "petrogenetic processes. *Journal of Petrology*, *54*(3), "
-         "525-537. https://doi.org/10.1093/petrology/egs076",
-         "Dy/Dy* = Dy_N / (La_N^(4/13) · Yb_N^(9/13))."),
-        ("Ti/Ti*, ratios Zr/Hf, Nb/Ta, Dy/Y, Dy/Yb: Rollinson & Pease "
-         "(2021), Ch. 4. See also Münker et al. (2003), *Science*, "
-         "*301*, 84-87 (Nb/Ta).",
-         "Standard trace-element ratios."),
+         "The Ce anomaly as a record of Ce⁴⁺ mobilised by oxidation and "
+         "seawater; B.I.R.D.S's Ce/Ce* draws Ce* from La and Pr, "
+         "Ce_N/√(La_N·Pr_N)."),
+        ("Davidson, J., Turner, S., & Plank, T. (2013). Dy/Dy*: "
+         "Variations arising from mantle sources and petrogenetic "
+         "processes. *Journal of Petrology*, *54*(3), 525-537. "
+         "https://doi.org/10.1093/petrology/egs076",
+         "The Dy/Dy* index of middle-REE depletion (amphibole, garnet), "
+         "Dy_N/(La_N^(4/13)·Yb_N^(9/13)); B.I.R.D.S's Dy/Dy* is taken "
+         "from Dy's neighbours, Dy_N/√(Tb_N·Ho_N)."),
+        ("Münker, C., Pfänder, J. A., Weyer, S., Büchl, A., Kleine, T., & "
+         "Mezger, K. (2003). Evolution of planetary cores and the "
+         "Earth-Moon system from Nb/Ta systematics. *Science*, "
+         "*301*(5629), 84-87. https://doi.org/10.1126/science.1084662",
+         "The Nb/Ta ratio."),
     ]),
     # ----------------------------------------------------------------------
     ("CIPW normative mineralogy", [
@@ -662,9 +681,15 @@ REFERENCES: List[Section] = [
          "*Mineralogical Magazine*, *34*(268), 276-282. "
          "https://doi.org/10.1180/minmag.1965.034.268.23",
          "Classical CIPW computational recipe."),
+        ("Prohaska, T., Irrgeher, J., Benefield, J., et al. (2022). "
+         "Standard atomic weights of the elements 2021 (IUPAC Technical "
+         "Report). *Pure and Applied Chemistry*, *94*(5), 573-600. "
+         "https://doi.org/10.1515/pac-2019-0603",
+         "The oxide molar masses of the CIPW norm and of the Frost and "
+         "Maniar & Piccoli indices."),
     ]),
     # ----------------------------------------------------------------------
-    ("Pre-process / Fe partition", [
+    ("Pre-processing — Fe partition and detection limits", [
         ("Middlemost, E. A. K. (1989). Iron oxidation ratios, norms and "
          "the classification of volcanic rocks. *Chemical Geology*, "
          "*77*(1), 19-26. https://doi.org/10.1016/0009-2541(89)90011-9",
@@ -674,6 +699,17 @@ REFERENCES: List[Section] = [
          "*Contributions to Mineralogy and Petrology*, *56*(2), 181-189."
          " https://doi.org/10.1007/BF00399603",
          "Le Maitre Fe-oxidation correction."),
+        ("Macdonald, G. A., & Katsura, T. (1964). Chemical composition "
+         "of Hawaiian lavas. *Journal of Petrology*, *5*(1), 82-133. "
+         "https://doi.org/10.1093/petrology/5.1.82",
+         "The alkaline / sub-alkaline line, Na2O + K2O = 0.37 SiO2 − "
+         "14.43, that sets the iron ratio of alkaline rocks."),
+        ("Hornung, R. W., & Reed, L. D. (1990). Estimation of average "
+         "concentration in the presence of nondetectable values. "
+         "*Applied Occupational and Environmental Hygiene*, *5*(1), "
+         "46-51. https://doi.org/10.1080/1047322X.1990.10389587",
+         "Values below the detection limit taken as the limit / √2 "
+         "(Data → Detection limits)."),
     ]),
     # ----------------------------------------------------------------------
     ("Map / Coordinate reference systems", [

@@ -484,8 +484,8 @@ class NormView(QWidget):
         majors = ("adjusted — " + describe_adjustment(self.data.adjust_settings)
                   if self.data.adjusted_in_use() else "as analysed")
         parts = [
-            "Algorithm : Classical CIPW (Cross-Iddings-Pirsson-"
-            "Washington 1903)",
+            "Algorithm : Classical CIPW (Cross, Iddings, Pirsson & "
+            "Washington 1902; Kelsey 1965)",
             f"Majors    : {majors}",
             f"Samples   : {n}",
             "Norm Σ ±  : "

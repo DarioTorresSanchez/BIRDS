@@ -61,6 +61,26 @@ MODAL = [
 ]
 
 
+@pytest.fixture(autouse=True)
+def _no_autosave_mid_run(monkeypatch):
+    """No auto-save from the windows tests leave open.
+
+    Each window starts a five-minute auto-save timer.  Once the suite
+    ran past five minutes, windows earlier tests had left open wrote an
+    auto-save, and the next window built offered to recover it -- in a
+    dialog no one answers, so the run hung (in the Spanish interface's
+    window fixture, 2026-11-27 and 2026-12-01).  No test needs the tick;
+    a window built while it is off keeps it off.  Each test also starts
+    with no auto-save on disk; one that wants it writes its own.
+    """
+    from birds import main_window
+    from birds.session import autosave_backup_path, autosave_path
+    monkeypatch.setattr(main_window.BirdsMainWindow, "_on_autosave_tick",
+                        lambda self: None)
+    for path in (autosave_path(), autosave_backup_path()):
+        path.unlink(missing_ok=True)
+
+
 @pytest.fixture(scope="session")
 def qapp():
     """One QApplication for the whole session — Qt allows only one."""

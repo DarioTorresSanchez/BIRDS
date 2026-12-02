@@ -138,3 +138,35 @@ def test_no_doi_appears_twice_for_different_works():
     assert set(shared) <= {"10.1016/j.lithos.2007.06.016",
                            "10.3906/yer-1412-31"}, shared
     assert len(dois) >= 100
+
+
+def test_no_work_is_listed_twice():
+    """Reviewed 2026-12-01: Pearce (2008) and Verma (2015) appeared
+    twice, once more in Statistics & anomalies; an anomaly's source is
+    now named in its work's own entry."""
+    dois = re.findall(r"https://doi\.org/(\S+)", _BLOB)
+    dois = [d.rstrip(".,").lower() for d in dois]
+    assert len(dois) == len(set(dois))
+
+
+@pytest.mark.parametrize("author, year", [
+    ("DePaolo", "1976"),        # εNd
+    ("Hornung", "1990"),        # values below detection as limit / √2
+    ("Macdonald", "1964"),      # the line that picks the iron ratio
+    ("Peacock", "1931"),        # the series of Frost's MALI panel
+    ("Prohaska", "2022"),       # atomic weights behind the molar masses
+    ("Kelsey", "1965"),         # the CIPW recipe followed
+    ("Bouvier", "2008"),        # the revised CHUR the template quotes
+])
+def test_the_sources_of_the_computations_are_cited(author, year):
+    """Sources the program computes with but only its code named, found
+    missing on 2026-12-01."""
+    assert _missing({(author, year)}) == []
+
+
+def test_an_entry_names_its_source_in_full():
+    """The anomalies section held "Boynton (1984), Henderson (1984)" and
+    a title cut short with "..."."""
+    for _section, items in REFERENCES:
+        for citation, _used in items:
+            assert "..." not in citation and "…" not in citation, citation
