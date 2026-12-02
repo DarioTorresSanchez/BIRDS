@@ -121,13 +121,21 @@ class TestPreProcessing:
             assert sum(row[o] for o in MAJORS) == pytest.approx(100.0,
                                                                 abs=1e-6), name
 
+    #: Middlemost (1989), Table I: Fe2O3/FeO of each rock's TAS field.
+    MIDDLEMOST = {"BHVO-2": 0.20,      # basalt
+                  "BCR-2": 0.30,       # basaltic andesite
+                  "AGV-2": 0.40}       # trachyandesite
+
     def test_total_iron_is_split_into_two_oxides(self, adjusted):
         """The sheets give Fe2O3T only; Verma's major-element sets need
-        Fe2O3 and FeO separately, and so does the CIPW norm."""
+        Fe2O3 and FeO separately, and so does the CIPW norm -- split at
+        the ratio Middlemost's table gives the rock's TAS field (the old
+        test allowed 0.05-0.35, which the approximation it checked met
+        and the published 0.40 of a trachyandesite does not)."""
         for name, row in adjusted.iterrows():
             assert row["Fe2O3"] > 0 and row["FeO"] > 0, name
-            # Middlemost gives a basalt roughly 0.1-0.3 by mass.
-            assert 0.05 < row["Fe2O3"] / row["FeO"] < 0.35, name
+            assert row["Fe2O3"] / row["FeO"] == pytest.approx(
+                self.MIDDLEMOST[name], abs=1e-4), name
 
 
 class TestClassification:

@@ -106,6 +106,18 @@ including what is still unverified.
 
 ### Fixed
 
+- **The iron split of Pre-process, as Middlemost (1989) and Le Maitre
+  (1976) publish it** (read in the papers Darío supplied). "Middlemost"
+  took 0.15-0.40 by SiO2 bins as Fe2O3/(Fe2O3+FeO), where his Table I
+  gives Fe2O3/FeO for each TAS field (basalt 0.20, andesite 0.35,
+  rhyolite 0.50…, tephrite/basanite and foidite by their alkalis); a
+  basalt got Fe2O3/FeO 0.18 instead of 0.20, an andesite 0.18 instead of
+  0.35, a rhyolite 0.43 instead of 0.50. "Le Maitre" took SiO2 bins where
+  he gives regressions on SiO2 and Na2O+K2O, one volcanic and one
+  plutonic (now chosen by Rock_Type). The adjusted majors, the CIPW norm
+  and the Mg# of adjusted data change; sessions keep their _adj columns
+  until Pre-process is run again. The alkaline line of Macdonald &
+  Katsura (1964) the old rule used is gone with it.
 - **Isotope axes titled after the columns chosen** (reported by Darío).
   Picking another column for the Sr-Nd or Pb diagrams — Sr_iso, say —
   left the axis titled ⁸⁷Sr/⁸⁶Sr. An axis now carries the column's name,
@@ -120,7 +132,6 @@ including what is still unverified.
   again on Crossref (Horan et al. 2003 had the wrong pages). Added the
   sources the program computes with that only its code named:
   DePaolo & Wasserburg (1976, εNd), Bouvier et al. (2008, revised CHUR),
-  Macdonald & Katsura (1964, the alkaline line of the iron partition),
   Hornung & Reed (1990, values below detection as limit/√2 — the README
   credited a conference talk), Peacock (1931, Frost's MALI series) and
   the IUPAC 2021 atomic weights. The anomalies section listed Pearce

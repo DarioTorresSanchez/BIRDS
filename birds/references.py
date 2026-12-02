@@ -692,17 +692,14 @@ REFERENCES: List[Section] = [
         ("Middlemost, E. A. K. (1989). Iron oxidation ratios, norms and "
          "the classification of volcanic rocks. *Chemical Geology*, "
          "*77*(1), 19-26. https://doi.org/10.1016/0009-2541(89)90011-9",
-         "Middlemost Fe2O3/FeO partition by rock type."),
+         "Pre-process's default iron split: the standard Fe2O3/FeO of "
+         "each TAS field (Table I)."),
         ("Le Maitre, R. W. (1976). Some problems of the projection of "
          "chemical data into mineralogical classifications. "
          "*Contributions to Mineralogy and Petrology*, *56*(2), 181-189."
          " https://doi.org/10.1007/BF00399603",
-         "Le Maitre Fe-oxidation correction."),
-        ("Macdonald, G. A., & Katsura, T. (1964). Chemical composition "
-         "of Hawaiian lavas. *Journal of Petrology*, *5*(1), 82-133. "
-         "https://doi.org/10.1093/petrology/5.1.82",
-         "The alkaline / sub-alkaline line, Na2O + K2O = 0.37 SiO2 − "
-         "14.43, that sets the iron ratio of alkaline rocks."),
+         "The Le Maitre iron split: FeO/(FeO+Fe2O3) from SiO2 and "
+         "Na2O+K2O, volcanic and plutonic regressions."),
         ("Hornung, R. W., & Reed, L. D. (1990). Estimation of average "
          "concentration in the presence of nondetectable values. "
          "*Applied Occupational and Environmental Hygiene*, *5*(1), "

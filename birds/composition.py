@@ -58,6 +58,16 @@ VOLCANIC_VALUES  = {"volcanic", "sub-volcanic", "subvolcanic",
                     "pyroclastic", "extrusive"}
 PLUTONIC_VALUES  = {"plutonic", "intrusive", "vein"}
 
+
+def plutonic_rows(df: pd.DataFrame) -> pd.Series:
+    """True for each row whose Rock_Type is plutonic; False otherwise --
+    volcanic, blank or no Rock_Type column at all."""
+    col = _resolve(df, _ROCK_TYPE_ALIASES)
+    if col is None:
+        return pd.Series(False, index=df.index)
+    values = df[col].astype(str).str.strip().str.lower()
+    return values.isin(PLUTONIC_VALUES).fillna(False)
+
 # Names returned by ``classify_sio2``.
 _LABELS = ("ultrabasic", "basic", "intermediate", "acid")
 

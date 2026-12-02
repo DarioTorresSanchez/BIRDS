@@ -152,7 +152,6 @@ def test_no_work_is_listed_twice():
 @pytest.mark.parametrize("author, year", [
     ("DePaolo", "1976"),        # εNd
     ("Hornung", "1990"),        # values below detection as limit / √2
-    ("Macdonald", "1964"),      # the line that picks the iron ratio
     ("Peacock", "1931"),        # the series of Frost's MALI panel
     ("Prohaska", "2022"),       # atomic weights behind the molar masses
     ("Kelsey", "1965"),         # the CIPW recipe followed

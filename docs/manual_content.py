@@ -438,6 +438,30 @@ SECTIONS = [
          "and splits total iron between Fe2O3 and FeO after Middlemost "
          "(1989), Le Maitre (1976) or a fixed ratio. A preview shows the "
          "values before and after."},
+        {"type": "bullet", "items": [
+            "Middlemost (1989), the default — the standard Fe2O3/FeO of "
+            "the sample's field on the TAS (his Table I): picrobasalt "
+            "0.15, basalt 0.20, basaltic andesite 0.30, andesite 0.35, "
+            "dacite 0.40, rhyolite 0.50, trachybasalt 0.30, basaltic "
+            "trachyandesite 0.35, trachyandesite 0.40, trachyte and "
+            "trachydacite 0.50, phonotephrite 0.35, tephriphonolite "
+            "0.40, phonolite 0.50; tephrite/basanite 0.20 below 6 % "
+            "Na2O+K2O and 0.30 above; foidite 0.1, 0.2, 0.3 or 0.4 for "
+            "alkalis below 3, 3-7, 7-10 or above 10 %. The field is read "
+            "on the anhydrous composition, as the TAS requires; the "
+            "ratios are for volcanic rocks.",
+            "Le Maitre (1976) — FeO/(FeO+Fe2O3) = 0.93 − 0.0042 SiO2 − "
+            "0.022 (Na2O+K2O) for volcanic rocks and 0.88 − 0.0016 SiO2 "
+            "− 0.027 (Na2O+K2O) for plutonic ones, chosen by the "
+            "Rock_Type column (blank counts as volcanic).",
+            "Fixed — one Fe2O3/(Fe2O3+FeO) for every sample.",
+        ]},
+        {"type": "note", "text":
+         "Every rule keeps the total iron (FeOt = FeO + 0.8998 Fe2O3). "
+         "Adjusted columns are written when the dialog is applied: a "
+         "session adjusted before December 2026, when both rules were "
+         "brought in line with the papers, keeps its old _adj values "
+         "until Pre-process majors… is run again."},
         {"type": "p", "text":
          "Applying keeps the analysed values and adds the adjusted ones "
          "as new columns with the suffix _adj: SiO2_adj, TiO2_adj, …, "

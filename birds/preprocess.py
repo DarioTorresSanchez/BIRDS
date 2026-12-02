@@ -250,52 +250,74 @@ def adjust_to_100(df: pd.DataFrame,
 # Iron partition
 # ---------------------------------------------------------------------------
 
-# Pre-published ratios — Fe2O3 / (Fe2O3 + FeO) — used by the rock-type rules.
-# Both Middlemost (1989) and Le Maitre (1976) were originally given as
-# tables keyed by TAS rock name; we collapse them onto SiO₂ × (Na₂O+K₂O)
-# breakpoints for a fully automatic application.
+# The two published rules, read in the papers (2026-12-02).  Both give a
+# ratio the partition below turns into r = Fe2O3 / (Fe2O3 + FeO), by
+# weight, the split it conserves total iron with.  Until then the rules
+# were approximations under these names: Middlemost's by SiO2 bins,
+# 0.15-0.40 taken as Fe2O3/(Fe2O3+FeO) where he gives Fe2O3/FeO by TAS
+# field, and Le Maitre's as SiO2 bins where he gives an equation.
 
-def _is_alkaline(si: pd.Series, alk: pd.Series) -> pd.Series:
-    """Macdonald & Katsura (1964) alkaline/sub-alkaline boundary.
+#: Middlemost (1989), Table I: the standard Fe2O3/FeO ratio of each
+#: field of the TAS diagram (Le Bas et al. 1986), for volcanic rocks.
+#: Tephrite/basanite and foidite depend on the alkalis -- see below.
+MIDDLEMOST_FE2O3_FEO = {
+    "Picrobasalt": 0.15,
+    "Basalt": 0.20,
+    "Basaltic andesite": 0.30,
+    "Andesite": 0.35,
+    "Dacite": 0.40,
+    "Rhyolite": 0.50,
+    "Trachybasalt": 0.30,
+    "Basaltic trachyandesite": 0.35,
+    "Trachyandesite": 0.40,
+    "Trachyte / Trachydacite": 0.50,
+    "Phonotephrite": 0.35,
+    "Tephriphonolite": 0.40,
+    "Phonolite": 0.50,
+}
 
-    Returns True where (Na₂O+K₂O) plots above the line
-    ``alk = 0.37 × SiO₂ − 14.43``, which is the textbook divider
-    between tholeiitic (sub-alkaline) and alkaline basalts at
-    SiO₂ ≈ 45-65 wt%.
+
+def middlemost_fe2o3_feo(si: pd.Series, alk: pd.Series) -> pd.Series:
+    """Middlemost's (1989) Fe2O3/FeO for each sample, from its field
+    on the TAS (SiO2 and Na2O + K2O, anhydrous).
+
+    Tephrite / basanite: 0.2 with Na2O + K2O below 6 %, 0.3 above (his
+    p. 24).  Foidite: 0.1 below 3 % alkalis, 0.2 at 3-7, 0.3 at 7-10,
+    0.4 above 10 (Table I).  NaN where SiO2 or the alkalis are missing.
     """
-    return alk > 0.37 * si - 14.43
+    from .diagrams.templates.tas import _VOLCANIC_PATHS, _classify_points
+    n = len(si)
+    names = _classify_points(list(zip(si.tolist(), alk.tolist())),
+                             _VOLCANIC_PATHS, {},
+                             normative_ol=[None] * n,
+                             normative_q=[None] * n)
+    ratio = pd.Series([MIDDLEMOST_FE2O3_FEO.get(name, np.nan)
+                       for name in names], index=si.index, dtype=float)
+    name = pd.Series(names, index=si.index)
+    tephrite = name == "Tephrite / Basanite"
+    ratio[tephrite] = np.where(alk[tephrite] < 6.0, 0.20, 0.30)
+    foidite = name == "Foidite"
+    a = alk[foidite]
+    ratio[foidite] = np.select([a > 10.0, a >= 7.0, a >= 3.0],
+                               [0.40, 0.30, 0.20], default=0.10)
+    return ratio
 
 
-def _middlemost_ratio(si: pd.Series, alk: pd.Series) -> pd.Series:
-    """Middlemost (1989) Fe₂O₃/(Fe₂O₃+FeO) by TAS sector + alkalinity.
+def le_maitre_ox(si: pd.Series, alk: pd.Series,
+                 plutonic: pd.Series) -> pd.Series:
+    """Le Maitre's (1976) oxidation ratio Ox = FeO / (FeO + Fe2O3), by
+    weight, from his regressions on 12,962 volcanic and 9,604 plutonic
+    analyses:
 
-    Sub-alkaline default by SiO₂ bin:
-      <45 picro-basalt 0.20  ·  45-63 basalt → andesite 0.15  ·
-      63-69 dacite 0.20  ·  ≥69 rhyolite 0.30
-    Alkaline override (above Macdonald-Katsura): the slightly more
-    oxidised character of alkaline magmas shifts the ratio to 0.20-0.40.
+        volcanic  Ox = 0.93 - 0.0042 SiO2 - 0.022 (Na2O + K2O)
+        plutonic  Ox = 0.88 - 0.0016 SiO2 - 0.027 (Na2O + K2O)
+
+    *plutonic* says which applies, row by row.
     """
-    r = pd.Series(0.30, index=si.index, dtype=float)   # rhyolite default
-    r[si < 45] = 0.20
-    r[(si >= 45) & (si < 63)] = 0.15
-    r[(si >= 63) & (si < 69)] = 0.20
-
-    alkaline = _is_alkaline(si, alk).fillna(False)
-    r[alkaline & (si < 45)] = 0.30
-    r[alkaline & (si >= 45) & (si < 52)] = 0.20    # trachy-basalt
-    r[alkaline & (si >= 52) & (si < 63)] = 0.30    # trachy-andesite, phonolite
-    r[alkaline & (si >= 63) & (si < 69)] = 0.30    # trachy-dacite, trachyte
-    r[alkaline & (si >= 69)] = 0.40                # peralkaline rhyolite
-    return r
-
-
-def _le_maitre_ratio(si: pd.Series, _alk: pd.Series) -> pd.Series:
-    """Le Maitre (1976) — coarser categorisation, alkalinity-blind."""
-    r = pd.Series(0.20, index=si.index, dtype=float)
-    r[si < 52] = 0.15
-    r[(si >= 52) & (si < 63)] = 0.30
-    r[si >= 63] = 0.40
-    return r
+    volcanic = 0.93 - 0.0042 * si - 0.022 * alk
+    deep = 0.88 - 0.0016 * si - 0.027 * alk
+    ox = volcanic.where(~plutonic.astype(bool), deep)
+    return ox.clip(lower=0.0, upper=1.0)
 
 
 def partition_iron(df: pd.DataFrame,
@@ -331,9 +353,12 @@ def partition_iron(df: pd.DataFrame,
         k = pd.to_numeric(out.get("K2O", pd.Series(0.0, index=out.index)),
                           errors="coerce").fillna(0.0)
         alk = na + k
-        rule_fn = (_middlemost_ratio if options.rule == "middlemost"
-                   else _le_maitre_ratio)
-        r = rule_fn(si, alk)
+        if options.rule == "middlemost":
+            ratio = middlemost_fe2o3_feo(si, alk)        # Fe2O3 / FeO
+            r = ratio / (1.0 + ratio)
+        else:
+            from .composition import plutonic_rows
+            r = 1.0 - le_maitre_ox(si, alk, plutonic_rows(out))
     else:                                               # pragma: no cover
         return out
 
@@ -347,8 +372,10 @@ def partition_iron(df: pd.DataFrame,
     # ⇒  X = FeOt / (1 − 0.1002 r)
     denom = 1.0 - (1.0 - FE2O3_TO_FEO) * r
     X = feot / denom
-    out["Fe2O3"] = (r * X).round(6)
-    out["FeO"] = ((1.0 - r) * X).round(6)
+    # A row the rule cannot place (no SiO2) keeps its iron as it was.
+    placed = r.notna()
+    out.loc[placed, "Fe2O3"] = (r * X)[placed].round(6)
+    out.loc[placed, "FeO"] = ((1.0 - r) * X)[placed].round(6)
     out["FeOt"] = feot.round(6)         # keep the total iron explicit
     return out
 

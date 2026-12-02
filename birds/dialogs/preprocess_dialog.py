@@ -46,8 +46,8 @@ _ADJUST_LABELS = (
 )
 
 _IRON_LABELS = (
-    ("middlemost", "Middlemost (1989) — auto by TAS sector"),
-    ("le_maitre",  "Le Maitre (1976) — auto, coarser bins"),
+    ("middlemost", "Middlemost (1989) — by TAS field (volcanic)"),
+    ("le_maitre",  "Le Maitre (1976) — from SiO₂ and alkalis"),
     ("fixed",      "Fixed Fe₂O₃ / (Fe₂O₃+FeO) ratio"),
     ("none",       "Leave Fe₂O₃ / FeO unchanged"),
 )
@@ -112,9 +112,12 @@ class PreprocessDialog(QDialog):
         self.ratio_spin.valueChanged.connect(self._refresh_preview)
         f2.addRow("Fixed ratio (if used):", self.ratio_spin)
         iron_note = QLabel(
-            "Fe₂O₃/(Fe₂O₃+FeO). Middlemost & Le Maitre derive the ratio "
-            "automatically from SiO₂ + alkalis. FeOt is conserved by all "
-            "rules."
+            "Middlemost (1989): Fe₂O₃/FeO of the sample's TAS field, "
+            "Table I. Le Maitre (1976): FeO/(FeO+Fe₂O₃) = 0.93 − 0.0042 "
+            "SiO₂ − 0.022 (Na₂O+K₂O) for volcanic rocks, 0.88 − 0.0016 "
+            "SiO₂ − 0.027 (Na₂O+K₂O) for plutonic ones (by Rock_Type; "
+            "blank: volcanic). The fixed ratio is Fe₂O₃/(Fe₂O₃+FeO). "
+            "FeOt is conserved by all rules."
         )
         iron_note.setStyleSheet("color: #6c7388; font-size: 10px;")
         iron_note.setWordWrap(True)

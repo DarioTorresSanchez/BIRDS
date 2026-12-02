@@ -518,10 +518,17 @@ CATALOGUE = {
     "volatiles in the row sum.":
         "Anhidro pone en cero LOI / H₂O / CO₂ antes de reescalar. Simple "
         "conserva los volátiles en la suma.",
-    "Fe₂O₃/(Fe₂O₃+FeO). Middlemost & Le Maitre derive the ratio "
-    "automatically from SiO₂ + alkalis. FeOt is conserved by all rules.":
-        "Fe₂O₃/(Fe₂O₃+FeO). Middlemost y Le Maitre derivan la razón de "
-        "SiO₂ + álcalis. Todas las reglas conservan el FeOt.",
+    "Middlemost (1989): Fe₂O₃/FeO of the sample's TAS field, Table I. Le "
+    "Maitre (1976): FeO/(FeO+Fe₂O₃) = 0.93 − 0.0042 SiO₂ − 0.022 "
+    "(Na₂O+K₂O) for volcanic rocks, 0.88 − 0.0016 SiO₂ − 0.027 (Na₂O+K₂O) "
+    "for plutonic ones (by Rock_Type; blank: volcanic). The fixed ratio is "
+    "Fe₂O₃/(Fe₂O₃+FeO). FeOt is conserved by all rules.":
+        "Middlemost (1989): Fe₂O₃/FeO del campo TAS de la muestra, Tabla "
+        "I. Le Maitre (1976): FeO/(FeO+Fe₂O₃) = 0.93 − 0.0042 SiO₂ − "
+        "0.022 (Na₂O+K₂O) para rocas volcánicas, 0.88 − 0.0016 SiO₂ − "
+        "0.027 (Na₂O+K₂O) para plutónicas (según Rock_Type; vacío: "
+        "volcánica). La razón fija es Fe₂O₃/(Fe₂O₃+FeO). Todas las reglas "
+        "conservan el FeOt.",
     "Preview (first 5 samples, major oxides only):":
         "Vista previa (primeras 5 muestras, solo óxidos mayores):",
     "⚠  No major-oxide columns recognised (expected SiO2, TiO2, Al2O3, …).":
