@@ -661,9 +661,8 @@ REFERENCES: List[Section] = [
          "Variations arising from mantle sources and petrogenetic "
          "processes. *Journal of Petrology*, *54*(3), 525-537. "
          "https://doi.org/10.1093/petrology/egs076",
-         "The Dy/Dy* index of middle-REE depletion (amphibole, garnet), "
-         "Dy_N/(La_N^(4/13)·Yb_N^(9/13)); B.I.R.D.S's Dy/Dy* is taken "
-         "from Dy's neighbours, Dy_N/√(Tb_N·Ho_N)."),
+         "The Dy/Dy* anomaly, Dy_N/(La_N^(4/13)·Yb_N^(9/13)): the "
+         "curvature of the middle REE (amphibole, garnet)."),
         ("Münker, C., Pfänder, J. A., Weyer, S., Büchl, A., Kleine, T., & "
          "Mezger, K. (2003). Evolution of planetary cores and the "
          "Earth-Moon system from Nb/Ta systematics. *Science*, "

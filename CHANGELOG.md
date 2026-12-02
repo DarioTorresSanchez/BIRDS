@@ -96,6 +96,14 @@ including what is still unverified.
   oxides — and the CIPW normative minerals of the majors the switch
   selects.
 
+### Changed
+
+- **Dy/Dy\* as Davidson et al. (2013) define it** (decided by Darío):
+  Dy_N / (La_N^(4/13) · Yb_N^(9/13)), Dy against the La-Yb line of the
+  pattern. It was Dy_N / √(Tb_N · Ho_N), from Dy's neighbours, while the
+  bibliography credited Davidson et al.; it is recomputed from the data,
+  so sessions show the new values.
+
 ### Fixed
 
 - **Isotope axes titled after the columns chosen** (reported by Darío).

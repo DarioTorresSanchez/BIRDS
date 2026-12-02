@@ -484,7 +484,7 @@ def compute_anomalies_extended(
         * Ce/Ce* = Ce_N / sqrt(La_N · Pr_N)
         * Pr/Pr* = Pr_N / sqrt(Ce_N · Nd_N)
         * Gd/Gd* = Gd_N / sqrt(Sm_N · Tb_N)
-        * Dy/Dy* = Dy_N / sqrt(Tb_N · Ho_N)
+        * Dy/Dy* = Dy_N / (La_N^(4/13) · Yb_N^(9/13))   (Davidson et al. 2013)
         * Y/Y*   = Y_N  / sqrt(Dy_N · Ho_N)
 
     Multi-element anomalies (PM-normalised, geometric mean):
@@ -542,11 +542,16 @@ def compute_anomalies_extended(
         out["Pr/Pr*"] = _safe(pr_n, np.sqrt(ce_n * nd_n)).round(4)
     if all(x is not None for x in (sm_n, gd_n, tb_n)):
         out["Gd/Gd*"] = _safe(gd_n, np.sqrt(sm_n * tb_n)).round(4)
-    if all(x is not None for x in (tb_n, dy_n, ho_n)):
-        # Dy/Dy* uses Tb-Ho as immediate neighbours in the lanthanide
-        # pattern (Tb → Dy → Ho).  Sensitive to MREE depletion / garnet
-        # fractionation.
-        out["Dy/Dy*"] = _safe(dy_n, np.sqrt(tb_n * ho_n)).round(4)
+    if all(x is not None for x in (la_n, dy_n, yb_n)):
+        # Davidson, Turner & Plank (2013): Dy against the straight line
+        # the pattern draws, on log axes, from La to Yb -- Dy (Z = 66)
+        # lies 9/13 of the way from La (57) to Yb (70), so Dy* weighs Yb
+        # 9/13 and La 4/13.  It measures the curvature of the middle REE
+        # (amphibole, garnet).  It was Dy_N/√(Tb_N·Ho_N) until 2026-12;
+        # changed at Darío's request to the published definition.
+        with np.errstate(invalid="ignore", divide="ignore"):
+            dy_star = la_n ** (4 / 13) * yb_n ** (9 / 13)
+        out["Dy/Dy*"] = _safe(dy_n, dy_star).round(4)
     if all(x is not None for x in (dy_n, y_n, ho_n)):
         out["Y/Y*"] = _safe(y_n, np.sqrt(dy_n * ho_n)).round(4)
 
@@ -911,8 +916,9 @@ ANOMALY_DESCRIPTIONS: Mapping[str, str] = {
               "from 1 where Ce⁴⁺ was mobilised (oxidation, seawater).",
     "Pr/Pr*": "Pr_N / √(Ce_N · Nd_N), chondrite-normalised.",
     "Gd/Gd*": "Gd_N / √(Sm_N · Tb_N), chondrite-normalised.",
-    "Dy/Dy*": "Dy_N / √(Tb_N · Ho_N), chondrite-normalised; sensitive "
-              "to MREE depletion and garnet.",
+    "Dy/Dy*": "Dy_N / (La_N^(4/13) · Yb_N^(9/13)), chondrite-normalised "
+              "(Davidson et al. 2013): Dy against the La-Yb line of the "
+              "pattern. < 1: middle REE depleted -- amphibole, garnet.",
     "Y/Y*": "Y_N / √(Dy_N · Ho_N), chondrite-normalised.",
     "Y/Ho": "Y / Ho, ppm/ppm (chondritic ≈ 28).",
     "Ta/Ta*": "Ta_PM / √(Nb_PM · La_PM), primitive mantle "
