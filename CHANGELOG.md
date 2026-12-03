@@ -5,17 +5,27 @@ All notable changes to **B.I.R.D.S.** are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project aims at [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-0.1.0b4 is the current beta. The first two, 0.1.0b1 and 0.1.0b2, stay
-on the Releases page as a record but should not be used: their
-installers could export a plot only as PNG or JPEG. The installers have
-yet to be tried on Windows and Linux computers. Version 0.1.0 is kept
-for the release archived for a DOI.
+0.1.0b5 is the current beta, the last planned before 1.0.0. The first
+two, 0.1.0b1 and 0.1.0b2, stay on the Releases page as a record but
+should not be used: their installers could export a plot only as PNG or
+JPEG. Up to 0.1.0b4 the Windows and Linux installers could not open a
+session saved on another computer (pyarrow was missing); 0.1.0b5 is the
+first to try on those systems. The release archived for a DOI will be
+1.0.0.
 
 Where a change touches a diagram, it says which published source it was
 checked against. `docs/DIAGRAM_PROVENANCE.md` carries the full record,
 including what is still unverified.
 
 ## [Unreleased]
+
+## [0.1.0b5] – 2026-12-02
+
+The fifth beta, the last planned before 1.0.0: the interface in
+Spanish; axis limits, scales, ticks, grid and text size in every plot;
+lines at exact coordinates; a style per sheet; minimum and maximum of
+every parameter in Statistics; the iron split and Dy/Dy* as their
+papers define them; and sessions that open on every system.
 
 ### Added
 
