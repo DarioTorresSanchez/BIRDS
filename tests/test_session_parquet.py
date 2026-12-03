@@ -11,6 +11,7 @@ install cannot read says why.
 
 from __future__ import annotations
 
+import contextlib
 import io
 import re
 import sys
@@ -28,11 +29,19 @@ DF = pd.DataFrame({"Sample_Name": ["Darío-1", "B"], "SiO2": [50.1, 61.2],
                    "Group": ["Basalto", "Andesita"]})
 
 
-def _without_pyarrow(monkeypatch):
-    for name in [m for m in sys.modules if m == "pyarrow"
-                 or m.startswith("pyarrow.")]:
-        monkeypatch.delitem(sys.modules, name)
-    monkeypatch.setitem(sys.modules, "pyarrow", None)
+@contextlib.contextmanager
+def _without_pyarrow():
+    """As an install without pyarrow.  Hiding the module is not enough:
+    pandas 3 settles at import, finding pyarrow, to keep text in pyarrow
+    arrays, and from pandas 3.1 read_csv then imports pyarrow to join
+    its chunks.  Without pyarrow, pandas keeps text in Python objects."""
+    with pytest.MonkeyPatch.context() as patch, \
+            pd.option_context("mode.string_storage", "python"):
+        for name in [m for m in sys.modules if m == "pyarrow"
+                     or m.startswith("pyarrow.")]:
+            patch.delitem(sys.modules, name)
+        patch.setitem(sys.modules, "pyarrow", None)
+        yield
 
 
 @pytest.mark.parametrize("path", ["pyproject.toml", "requirements.txt"])
@@ -49,15 +58,14 @@ def test_a_session_keeps_its_tables_as_parquet(tmp_path):
     assert back["Sample_Name"].tolist() == DF["Sample_Name"].tolist()
 
 
-def test_without_pyarrow_a_parquet_session_says_why(tmp_path, monkeypatch):
+def test_without_pyarrow_a_parquet_session_says_why(tmp_path):
     path = tmp_path / "from_the_mac.birds"
     save_session(path, SessionState(data={"main": DF}))
-    _without_pyarrow(monkeypatch)
-    with pytest.raises(SessionError, match="pyarrow"):
+    with _without_pyarrow(), pytest.raises(SessionError, match="pyarrow"):
         load_session(path)
 
 
-def test_csv_tables_open_without_pyarrow(tmp_path, monkeypatch):
+def test_csv_tables_open_without_pyarrow(tmp_path):
     """Sessions the pyarrow-less installers saved hold CSV, under a .csv
     name; some old ones under the .parquet name.  Both still open."""
     path = tmp_path / "s.birds"
@@ -73,10 +81,10 @@ def test_csv_tables_open_without_pyarrow(tmp_path, monkeypatch):
                     dst.writestr(arcname, csv.getvalue())
                 else:
                     dst.writestr(item, src.read(item))
-        monkeypatch.undo()
-        _without_pyarrow(monkeypatch)
-        back = load_session(rewritten).data["main"]
+        with _without_pyarrow():
+            back = load_session(rewritten).data["main"]
         assert back["SiO2"].tolist() == [50.1, 61.2], arcname
+        assert back["Group"].tolist() == ["Basalto", "Andesita"], arcname
 
 
 def test_the_self_test_fails_a_build_without_parquet(monkeypatch):
