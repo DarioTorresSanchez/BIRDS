@@ -670,6 +670,21 @@ def test_the_linux_bundle_is_built_on_a_settled_ubuntu():
     assert "runs-on: ubuntu-24.04" in _job("linux")
 
 
+def test_the_tests_run_the_oldest_python_on_a_settled_ubuntu():
+    """ubuntu-latest moving to 26.04 dropped Python 3.9 and failed the
+    job before a test ran (v0.1.0b5).  The matrix must hold the oldest
+    Python the package declares, on images that carry it."""
+    flow = (ROOT / ".github" / "workflows" / "tests.yml").read_text(
+        encoding="utf-8")
+    oldest = re.search(r'requires-python = ">=(\d+\.\d+)"',
+                       (ROOT / "pyproject.toml").read_text(
+                           encoding="utf-8")).group(1)
+    assert re.search(rf'python-version: \[[^\]]*"{re.escape(oldest)}"', flow)
+    test_job = flow.split("\n  lint:", 1)[0]
+    images = re.findall(r"^\s*-?\s*os: (.+)$", test_job, re.MULTILINE)
+    assert images == ["[ubuntu-24.04, windows-latest]", "ubuntu-24.04"]
+
+
 @pytest.mark.parametrize("path", [
     "packaging/birds.spec", "packaging/windows/birds.iss",
     "packaging/icons/birds_app_256.png",

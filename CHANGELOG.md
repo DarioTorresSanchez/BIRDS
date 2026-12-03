@@ -185,6 +185,11 @@ papers define them; and sessions that open on every system.
   the one Windows shows — inherited it. The style is scoped to the
   swatch, the picker is the window's child, and Edit plot and the
   reservoir editor share one swatch button.
+- **Ready for matplotlib 3.11**, which the installers built with Python
+  3.12 now take: the axis-number formatter set a tick list that 3.11
+  deprecates. The whole suite passes on 3.10 and on 3.11. The tests on
+  Linux run on Ubuntu 24.04, like the Linux build: the newer image
+  GitHub moved to has no Python 3.9, the oldest BIRDS supports.
 
 ## [0.1.0b4] – 2026-10-30
 

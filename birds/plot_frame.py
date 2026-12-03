@@ -484,7 +484,9 @@ def _formatter(inner, write):
             inner.set_axis(axis)
 
         def set_locs(self, locs):
-            self.locs = locs
+            # Through the base class: matplotlib 3.11 keeps the ticks in
+            # ``_locs`` and deprecates assigning ``locs``.
+            super().set_locs(locs)
             inner.set_locs(locs)
 
         def __call__(self, x, pos=None):

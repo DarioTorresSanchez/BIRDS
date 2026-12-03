@@ -116,7 +116,9 @@ MIME type and both icons. `install.sh --uninstall` removes all of it.
 
 A bundle runs only where the C library is at least as new as the one it
 was built against, so the workflow builds on Ubuntu 24.04 (glibc 2.39)
-rather than on `ubuntu-latest`.
+rather than on `ubuntu-latest`. The tests run on the same release: the
+26.04 image that `ubuntu-latest` moved to in December 2026 has no
+Python 3.9, the oldest the package supports.
 
 ## Releasing
 

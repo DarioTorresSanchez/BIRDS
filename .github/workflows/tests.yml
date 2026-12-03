@@ -16,10 +16,15 @@ jobs:
     # job fails the run even with continue-on-error.  macOS is the
     # development system -- the suite runs there before every commit and
     # the Mac app is built there.
+    #
+    # Ubuntu is pinned to 24.04, the release the Linux bundle is built on:
+    # when ubuntu-latest moved to 26.04 (December 2026) it no longer had
+    # Python 3.9, the oldest the package supports, and the job failed
+    # before a single test ran.
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-24.04, windows-latest]
         python-version: ["3.9", "3.12"]
         pandas: ["latest"]
         # Python 3.9 gets pandas 2 and 3.12 gets pandas 3 by themselves;
@@ -29,7 +34,7 @@ jobs:
         # different value of an existing key makes it a job of its own
         # rather than merging into ubuntu / 3.12.)
         include:
-          - os: ubuntu-latest
+          - os: ubuntu-24.04
             python-version: "3.12"
             pandas: "<3"
 
