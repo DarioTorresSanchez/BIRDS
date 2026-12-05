@@ -19,6 +19,17 @@ including what is still unverified.
 
 ## [Unreleased]
 
+### Added
+
+- **Feedback and contact** (requested by Darío): the README has a new
+  section for this. It points to:
+  - Discussions, for comments, questions and ideas;
+  - Issues, for what does not work, with what to include in a report;
+  - the author's e-mail, for what should not be posted in public, such
+    as unpublished data.
+
+  CITATION.cff and pyproject.toml carry the same address.
+
 ## [0.1.0b5] – 2026-12-02
 
 The fifth beta, the last planned before 1.0.0: the interface in

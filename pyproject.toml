@@ -9,7 +9,7 @@ description = "Broad Igneous Rocks — Diagrams & Statistics: a desktop applicat
 readme = "README.md"
 requires-python = ">=3.9"
 license = { file = "LICENSE" }
-authors = [{ name = "Darío Torres Sánchez" }]
+authors = [{ name = "Darío Torres Sánchez", email = "dtorressan@geociencias.unam.mx" }]
 keywords = [
     "igneous petrology",
     "geochemistry",
@@ -55,6 +55,7 @@ dev = ["pytest>=7.0", "ruff>=0.4"]
 [project.urls]
 Homepage = "https://github.com/DarioTorresSanchez/BIRDS"
 Issues = "https://github.com/DarioTorresSanchez/BIRDS/issues"
+Discussions = "https://github.com/DarioTorresSanchez/BIRDS/discussions"
 
 [project.gui-scripts]
 birds = "main:main"

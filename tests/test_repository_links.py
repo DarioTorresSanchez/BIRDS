@@ -50,6 +50,27 @@ def test_the_author_is_named_the_same_everywhere(name, expected):
     assert expected in (ROOT / name).read_text(encoding="utf-8")
 
 
+CONTACT = "dtorressan@geociencias.unam.mx"
+
+
+@pytest.mark.parametrize("name, expected", [
+    ("README.md", f"[{CONTACT}](mailto:{CONTACT})"),
+    ("CITATION.cff", f"    email: {CONTACT}\n"),
+    ("pyproject.toml", f'email = "{CONTACT}"'),
+])
+def test_the_contact_address_is_the_same_everywhere(name, expected):
+    assert expected in (ROOT / name).read_text(encoding="utf-8")
+
+
+def test_the_readme_says_where_to_comment_and_report():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    section = readme.split("\n## Feedback and contact\n", 1)[1]
+    section = section.split("\n## ", 1)[0]
+    assert f"({REPO}/discussions)" in section
+    assert f"({REPO}/issues)" in section
+    assert "- [Feedback and contact](#feedback-and-contact)" in readme
+
+
 def test_the_licence_file_is_the_mit_text_alone():
     """GitHub names a licence only when LICENSE matches its text; a note
     appended after it made GitHub report "Other".  The note on citing

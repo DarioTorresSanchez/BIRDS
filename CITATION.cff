@@ -8,6 +8,7 @@ type: software
 authors:
   - given-names: Darío
     family-names: Torres Sánchez
+    email: dtorressan@geociencias.unam.mx
 abstract: >-
   A desktop application for plotting, classifying and analysing
   whole-rock geochemical data of igneous rocks. Bundles 62 diagram

@@ -53,6 +53,7 @@ export is sized in millimetres for the journal you are submitting to.
 - [Development and testing](#development-and-testing)
 - [Project layout](#project-layout)
 - [Status](#status)
+- [Feedback and contact](#feedback-and-contact)
 - [Citation](#citation)
 - [License](#license)
 
@@ -618,7 +619,31 @@ Known limitations worth stating plainly:
   [`docs/SPATIAL_ANALYSIS.md`](docs/SPATIAL_ANALYSIS.md) lists the limits
   in full.
 
-Bug reports and suggestions are welcome through the issue tracker.
+Bug reports, comments and suggestions are welcome: see
+[Feedback and contact](#feedback-and-contact).
+
+---
+
+## Feedback and contact
+
+Comments, questions and ideas are welcome. While B.I.R.D.S is in beta,
+reports from Windows and Linux are especially welcome.
+
+- **[Discussions](https://github.com/DarioTorresSanchez/BIRDS/discussions):**
+  comments, questions on using the program, and ideas for diagrams or
+  features it should have.
+- **[Issues](https://github.com/DarioTorresSanchez/BIRDS/issues):**
+  for something that does not work, such as a crash, a wrong value, or
+  a diagram that differs from its published source. Please give:
+  - the version (*Data → Help*);
+  - the system;
+  - what you did;
+  - if you can, a small file that shows the problem.
+- **E-mail:** Darío Torres Sánchez,
+  [dtorressan@geociencias.unam.mx](mailto:dtorressan@geociencias.unam.mx).
+  Use it for anything you would rather not post in public, such as data
+  that are not yet published. Discussions and Issues can be read by
+  anyone.
 
 ---
 
