@@ -21,7 +21,23 @@ LOCAL = [src for src in re.findall(r'<img src="([^"]+)"', README)
 
 def test_the_readme_shows_the_screenshots():
     shots = [s for s in LOCAL if s.startswith("docs/screenshots/")]
-    assert len(shots) == 4
+    assert len(shots) == 5
+
+
+def test_the_script_takes_every_screenshot_shown():
+    """docs/make_screenshots.py retakes them all, so none is left
+    showing an older interface."""
+    import ast
+    script = (ROOT / "docs" / "make_screenshots.py").read_text(
+        encoding="utf-8")
+    tree = ast.parse(script)
+    shots = next(node.value for node in ast.walk(tree)
+                 if isinstance(node, ast.Assign)
+                 and getattr(node.targets[0], "id", None) == "SHOTS")
+    names = {key.value for key in shots.keys}
+    shown = {Path(s).stem for s in LOCAL
+             if s.startswith("docs/screenshots/")}
+    assert names == shown
 
 
 @pytest.mark.parametrize("src", LOCAL)

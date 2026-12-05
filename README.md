@@ -97,12 +97,18 @@ its title and sources above it.
 </table>
 
 <div align="center">
+<img src="docs/screenshots/interface_es.png" alt="The interface in Spanish: the Nb–Y diagram of Pearce et al. (1984) with a white background, minor ticks and the panel's Axes, grid and text box" width="880">
+<br>
+<sub><b>The interface in Spanish</b> (<i>Data → Language / Idioma</i>). On the left is the <i>Axes, grid and text in the plot</i> box, with limits, linear or log scale, ticks, number notation and text size. Here it gives Nb–Y of Pearce et al. (1984) a white background without grid, with minor ticks. The diagrams stay in English for the journals.</sub>
+</div>
+
+<div align="center">
 <img src="docs/screenshots/references.png" alt="The References dialog listing the bibliography in APA style with DOIs" width="640">
 <br>
 <sub><b>References → Show full bibliography</b>: every diagram, normaliser and method, in APA 7th edition with its DOI.</sub>
 </div>
 
-<sub>Screenshots taken on macOS with no data loaded.</sub>
+<sub>Screenshots taken on macOS with no data loaded, by <code>docs/make_screenshots.py</code>.</sub>
 
 Data flows through the application like this:
 

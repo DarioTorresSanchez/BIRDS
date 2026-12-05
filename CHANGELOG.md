@@ -29,6 +29,12 @@ including what is still unverified.
     as unpublished data.
 
   CITATION.cff and pyproject.toml carry the same address.
+- **README screenshots retaken for 0.1.0b5.** There is a fifth one, of
+  the interface in Spanish with the *Axes, grid and text in the plot*
+  box. `docs/make_screenshots.py` takes all five from the real window,
+  with no data and a throwaway HOME, so they can be retaken at each
+  release. A test checks that the script covers every screenshot the
+  README shows.
 
 ## [0.1.0b5] – 2026-12-02
 
